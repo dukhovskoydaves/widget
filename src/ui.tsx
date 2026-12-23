@@ -45,9 +45,26 @@ export function Cart({ open: initial = false }: { open?: boolean }) {
       <div className="cart-top"><span className="store"><img src={asset('store.png')} alt="" width="36" height="36" />{order.store}</span><span>{num(order.total)} ₽</span></div>
       <div className="cart-items">
         <button className="toggle" aria-expanded={open} onClick={() => setOpen(!open)}>10 товаров<Icon n={open ? 'chev-up.svg' : 'chev-down.svg'} /></button>
-        {open && <ul className="goods">{goods.map((g) => <li key={g.name}><b>{g.name}</b><span>{num(g.price)} ₽<i>{g.qty} шт</i></span></li>)}</ul>}
+        {open && <Goods />}
       </div>
     </section>
+  )
+}
+
+/** The list scrolls on its own. The bar is drawn by hand because phones hide the native one. */
+function Goods() {
+  const box = useRef<HTMLUListElement>(null)
+  const [bar, setBar] = useState({ h: 0, y: 0 })
+  const measure = () => {
+    const e = box.current!, track = e.clientHeight - 40, h = e.scrollHeight > e.clientHeight ? Math.max(40, (track * e.clientHeight) / e.scrollHeight) : 0
+    setBar({ h, y: h ? ((track - h) * e.scrollTop) / (e.scrollHeight - e.clientHeight) : 0 })
+  }
+  useEffect(measure, [])
+  return (
+    <div className="goods">
+      <ul ref={box} onScroll={measure} tabIndex={0} aria-label="Товары">{goods.map((g) => <li key={g.name}><b>{g.name}</b><span>{num(g.price)} ₽<i>{g.qty} шт</i></span></li>)}</ul>
+      {bar.h > 0 && <i className="goods-bar" style={{ height: bar.h, transform: `translateY(${bar.y}px)` }} />}
+    </div>
   )
 }
 
@@ -129,10 +146,10 @@ export function Consent({ bad }: { bad?: boolean }) {
   return (
     <div className="consent">
       <div className="consent-row">
-        <Check on={checkState(state.consents)} onChange={all} bad={bad && !consentOk} label="Соглашаюсь с условиями" />
+        <Check on={consentOk || checkState(state.consents)} onChange={all} bad={bad && !consentOk} label="Соглашаюсь с условиями" />
         <p>Соглашаюсь с условиями. <button className="link" onClick={() => setOpen(true)}>Подробнее</button></p>
       </div>
-      {bad && !consentOk && <p className="err consent-err" role="alert">К сожалению, мы не сможем вас авторизовать без согласия со всеми пунктами</p>}
+      {bad && !consentOk && <p className="err consent-err" role="alert">К сожалению, мы не сможем вас авторизовать без согласия с обязательными пунктами</p>}
       {open && <ConsentSheet onClose={() => setOpen(false)} />}
     </div>
   )

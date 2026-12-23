@@ -78,7 +78,9 @@ h1 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02e
 .store { display: flex; align-items: center; gap: 8px; } .store img { border-radius: 50%; }
 .cart-items { padding: 12px 20px; background: var(--surface); border-radius: 4px 4px 16px 16px; }
 .toggle { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 4px 0; line-height: 24px; color: var(--muted); }
-.goods { margin: 10px 0 8px; max-height: 300px; padding: 8px 20px 12px; border-radius: 16px; background: var(--input); font-size: 14px; text-align: left; }
+.goods { position: relative; margin: 10px 0 8px; border-radius: 16px; background: var(--input); font-size: 14px; text-align: left; overflow: hidden; }
+.goods ul { height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 12px; scrollbar-width: none; } .goods ul::-webkit-scrollbar { display: none; }
+.goods .goods-bar { position: absolute; right: 2px; top: 20px; width: 2px; border-radius: 2px; background: var(--text); pointer-events: none; }
 .goods li { padding: 10px 0 16px; border-bottom: 1px solid var(--line); } .goods li:last-child { border: 0; padding-bottom: 6px; } .goods b { display: block; font-weight: 400; margin-bottom: 12px; } .goods span { display: flex; justify-content: space-between; } .goods i { font-style: normal; font-weight: 400; color: var(--muted); }
 
 /* Calculator */
@@ -105,12 +107,23 @@ h1 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02e
 .pack-row { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px; border-radius: 12px; background: var(--input); text-align: left; } .pack-row span:last-child { margin-left: auto; }
 .dot { flex: none; width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 50%; background: var(--secondary); } .on > .dot { border: 6px solid var(--text); background: #fff; }
 
+/* Cash loan amount */
+.cash .content { padding-top: 52px; gap: 24px; } .cash.with-packs .content { padding-top: 20px; }
+.amount { display: flex; flex-direction: column; padding: 16px 0; } .cash.with-packs .amount { padding: 6px 0 16px; }
+.amount label { padding: 0 12px; margin-bottom: 12px; font-weight: 500; color: var(--muted); align-self: flex-start; }
+.amount-row { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 40px; line-height: 40px; }
+.amount-row input { flex: 1; min-width: 0; height: 40px; font-weight: 594; letter-spacing: -.04em; outline: none; } .amount-row b { font-weight: 600; color: var(--muted); }
+.amount p { padding: 0 12px; font-size: 13px; line-height: 20px; font-weight: 500; color: #f55247; }
+.chips { position: relative; display: flex; gap: 8px; margin: 12px -12px 0; padding: 0 12px; overflow-x: auto; scrollbar-width: none; } .chips::-webkit-scrollbar { display: none; } .bad .chips { margin-top: 0; }
+.chips button { flex: none; height: 41px; padding: 0 12px; border-radius: 10px; background: #f5f5f5; font-weight: 500; white-space: nowrap; transition: background .2s, color .2s; } .chips .on { background: var(--text); color: #fff; }
+.res-bank { display: flex; align-items: center; justify-content: space-between; padding: 20px; border-radius: 16px; background: var(--surface); font-weight: 500; } .res-bank span:not(.lender) { display: flex; align-items: center; gap: 8px; } .res-bank .lender > span { display: block; }
+
 /* Service packages */
 .services-head h1 { font-size: 20px; } .services-head p { margin-top: 4px; font-size: 14px; line-height: 16px; color: #494949; }
 .service { padding: 12px; border-radius: 16px; background: var(--surface); } .service.none { background: none; } .service > div { display: flex; justify-content: space-between; gap: 12px; } .service h2 { font-size: 20px; line-height: 34px; font-weight: 400; } .service span { line-height: 28px; white-space: nowrap; }
 .service li { position: relative; padding-left: 11px; margin: 4px 60px 0 0; } .service li::before { content: ''; position: absolute; left: 1px; top: 9px; width: 4px; height: 4px; border-radius: 50%; background: var(--pink); }
 .service > button { padding: 8px 0 0; font-size: 14px; line-height: 16px; text-decoration: underline; text-underline-offset: 2px; }
-.pack-head { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 20px 24px 12px; } .pack-head h2, .pack-head b { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -.02em; white-space: nowrap; } .pack-head small { margin-top: 4px; color: #494949; } .pack-head div:last-child { text-align: right; }
+.pack-head { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 20px 24px 0; } .pack-head h2, .pack-head b { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -.02em; white-space: nowrap; } .pack-head small { margin-top: 4px; color: #494949; } .pack-head div:last-child { text-align: right; }
 .pack-info { padding: 12px 17px; border-radius: 24px; background: var(--input); } .pack-info h3 { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -.02em; } .pack-info small { margin-top: 16px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--muted); } .pack-info p { margin-top: 8px; font-size: 20px; line-height: 24px; letter-spacing: -.02em; }
 .note { font-size: 14px; line-height: 17px; color: var(--muted); }
 
@@ -135,7 +148,7 @@ h1 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02e
 .scrim { position: absolute; inset: 0; background: #1b1b1b80; animation: fade .3s ease both; }
 .sheet { position: relative; width: 100%; height: 75%; display: flex; flex-direction: column; border-radius: 24px 24px 0 0; background: var(--surface); overflow: hidden; animation: up .3s var(--ease) both; }
 .sheet:focus-visible { outline: none; }
-.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 16px; padding: 4px 12px 24px; } .sheet-body > * { flex: none; } .sheet-body:last-child { padding-bottom: calc(32px + var(--safe-b)); }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px 24px; } .sheet-body > * { flex: none; } .sheet-body:last-child { padding-bottom: calc(32px + var(--safe-b)); }
 .sheet-actions { position: relative; flex: none; display: flex; flex-direction: column; gap: 12px; padding: 0 12px calc(32px + var(--safe-b) / 2); } .sheet-actions::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(#fff0, #fff); pointer-events: none; }
 @keyframes up { from { transform: translateY(100%) } } @keyframes down { to { transform: translateY(100%) } } @keyframes gone { to { opacity: 0 } }
 .closing .sheet { animation: down .26s ease-in both; } .closing .scrim { animation: gone .26s ease both; }
@@ -165,7 +178,7 @@ h1 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02e
 .method-info { display: grid; place-items: center; width: 44px; height: 100%; }
 .more { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2px 0; margin: 2px 0 -2px; font-weight: 500; line-height: 24px; color: var(--muted); } .more img:last-child { margin-left: 8px; }
 .benefits { padding: 20px; display: flex; flex-direction: column; gap: 12px; } .benefits > div { display: flex; align-items: center; gap: 12px; min-height: 56px; } .benefits img { width: 38px; height: 42px; margin-left: 6px; object-fit: contain; } .benefits p { flex: 1; font-size: 14px; line-height: 16px; color: var(--muted); } .benefits b { display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--text); margin-bottom: 2px; } .benefits span { color: var(--blue); }
-.how { display: flex; flex-direction: column; align-items: center; gap: 24px; } .how > img { width: 48px; height: 48px; border-radius: 10px; } .how h2 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02em; text-align: center; }
+.how { display: flex; flex-direction: column; align-items: center; gap: 20px; } .how > img { margin-bottom: 4px; } .how > img { width: 48px; height: 48px; border-radius: 10px; } .how h2 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02em; text-align: center; }
 .how ol { width: 100%; display: grid; gap: 12px; counter-reset: n; } .how li { counter-increment: n; display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; background: var(--input); } .how li::before { content: counter(n); flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--text); color: #fff; font-weight: 500; }
 .blue { width: 100%; padding: 16px; border-radius: 16px; background: var(--blue-bg); text-align: center; } .blue.two { font-size: 14px; line-height: 16px; } .blue b { display: block; font-size: 16px; line-height: 20px; font-weight: 500; margin-bottom: 6px; }
 .demo em { font-style: normal; font-size: 14px; line-height: 16px; font-weight: 500; padding: 6px 12px; border-radius: 99px; background: var(--blue-bg); }
@@ -182,7 +195,7 @@ h1 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02e
 .skeleton i { background: linear-gradient(90deg, #dcdcdc 30%, #f1f1f1 50%, #dcdcdc 70%) 0 / 300% 100%; animation: shine 1.4s linear infinite; border-radius: 99px; } @keyframes shine { from { background-position: 100% 0 } to { background-position: 0 0 } }
 .sk-logo { width: 48px; height: 48px; margin: -2px 0; } .sk-name { width: 108px; height: 24px; margin: 0 auto 0 12px; } .sk-dot { width: 24px; height: 24px; margin-right: 12px; } .sk-sum { width: 112px; height: 24px; margin-right: auto; } .skeleton .sk-btn { width: 92px; height: 44px; border-radius: 8px; }
 .lender-head { display: flex; flex-direction: column; align-items: center; gap: 24px; } .lender-head h2 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02em; }
-.rows div { display: flex; gap: 16px; padding: 16px; border-radius: 8px; font-weight: 500; } .rows div:nth-child(odd) { background: var(--input); } .rows dt, .rows dd { flex: 1; }
+.lender-head + .rows { margin-top: 4px; } .rows div { display: flex; gap: 16px; padding: 16px; border-radius: 8px; font-weight: 500; } .rows div:nth-child(odd) { background: var(--input); } .rows dt, .rows dd { flex: 1; }
 .mfo-text { text-align: center; color: var(--muted); } .mfo-legal { text-align: center; font-size: 14px; line-height: 16px; color: var(--muted); } .mfo-legal span { display: block; }
 .offer-view .terms { width: 100%; padding: 16px; display: grid; gap: 16px; border-radius: 8px; background: var(--input); text-align: left; } .terms div { display: flex; gap: 12px; } .terms dt { width: 126px; color: var(--muted); } .terms dd { display: flex; align-items: center; gap: 12px; font-weight: 500; } .terms dt button { display: flex; align-items: center; } .terms dt img { transition: transform .2s; } .terms .up { transform: rotate(180deg); } .terms ul { font-size: 14px; line-height: 18px; margin-top: -8px; }
 .plan { width: 100%; text-align: left; font-size: 14px; line-height: 16px; font-weight: 500; } .plan > p { font-size: 16px; line-height: 20px; font-weight: 400; margin-bottom: 12px; } .plan > div { display: flex; gap: 8px; } .plan > div > div { flex: 1; color: var(--muted); } .plan > div > div:first-child { flex: 0 0 100px; } .plan i { display: block; height: 8px; margin-bottom: 8px; border-radius: 9px; background: var(--pink); } .plan div:last-child > i { opacity: .3; } .plan span, .plan b { display: block; font-weight: 500; } .plan b { color: var(--text); }

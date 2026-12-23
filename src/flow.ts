@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Scenario } from './data'
+import { cashPayment, order, payment, type Bank, type Scenario } from './data'
 
 export type ScreenName =
   | 'setup' | 'calc' | 'services' | 'register' | 'sms' | 'phoneOk'
@@ -8,7 +8,7 @@ export type ScreenName =
   | 'signCode' | 'signing' | 'result' | 'exit'
 
 export type FlowState = {
-  term: number; customTerm: string; pack: string; phone: string; birth: string
+  amount: string; term: number; customTerm: string; pack: string; phone: string; birth: string
   consents: boolean[]; profile: Record<string, string>; bank: string; idFailed: boolean
 }
 export type Flow = {
@@ -21,3 +21,12 @@ export const FlowCtx = createContext<Flow>(null!)
 /** The full-screen element of the current screen. Bottom sheets render into it, so nothing on the page can clip them. */
 export const LayerCtx = createContext<HTMLElement | null>(null)
 export const useFlow = () => useContext(FlowCtx)
+
+/** Amount and monthly payment for the chosen product. */
+export function useLoan() {
+  const { scenario, state } = useFlow()
+  const isCash = scenario.product === 'cash'
+  const amount = isCash ? Number(state.amount.replace(/\D/g, '')) : order.total
+  const pay = (b: Bank) => (isCash ? cashPayment(b, state.term, amount) : payment(b, state.term))
+  return { isCash, amount, pay }
+}

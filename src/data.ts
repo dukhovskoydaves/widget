@@ -1,8 +1,9 @@
 // ─── Scenario (setup screen) ────────────────────────────────────────────────
 export type Client = 'new' | 'returning'
 export type Outcome = 'approved' | 'cooling' | 'declined' | 'noOffers' | 'idError'
-export type Scenario = { client: Client; outcome: Outcome; services: boolean; ebsId: boolean; ebsSign: boolean }
-export const defaultScenario: Scenario = { client: 'new', outcome: 'approved', services: false, ebsId: false, ebsSign: false }
+export type Product = 'goods' | 'cash'
+export type Scenario = { product: Product; client: Client; outcome: Outcome; services: boolean; ebsId: boolean; ebsSign: boolean }
+export const defaultScenario: Scenario = { product: 'goods', client: 'new', outcome: 'approved', services: false, ebsId: false, ebsSign: false }
 
 export const outcomes: { id: Outcome; title: string; newOnly?: boolean }[] = [
   { id: 'approved', title: 'Кредит оформлен' },
@@ -18,7 +19,13 @@ export const goods = [
   { name: 'PAYOT rituel douceur roll-on', price: 932, qty: 1 },
   { name: 'SHU double agent', price: 662, qty: 1 },
   { name: 'DORCO pace 6', price: 2400, qty: 5 },
+  // Not in the mockup: added so that the list scrolls and adds up to 10 items and 61 333 ₽.
+  { name: 'DYSON Supersonic Origin', price: 39990, qty: 1 },
+  { name: 'ESTÉE LAUDER Advanced Night Repair', price: 10350, qty: 1 },
+  { name: 'JO MALONE Wood Sage & Sea Salt', price: 6999, qty: 1 },
 ]
+// ─── Cash loan ──────────────────────────────────────────────────────────────
+export const cash = { min: 10000, max: 1000000, start: 100000, quick: [10000, 30000, 50000, 100000, 150000, 200000, 300000, 400000, 500000, 750000, 1000000] }
 export const terms = [4, 6, 9, 12, 18, 24, 36]
 
 // ─── Banks. `pay` is the monthly payment for 12 months, as in the mockups ────
@@ -29,10 +36,11 @@ export const banks: Bank[] = [
   { id: 'mts', name: 'МТС Банк', short: 'МТС Банк', pay: 6724, rate: '39,9%' }, // rate: placeholder
 ]
 
-const annuity = (n: number) => { const r = 0.3426 / 12; return r / (1 - Math.pow(1 + r, -n)) }
+const annuity = (n: number, rate = 34.26) => { const r = rate / 1200; return r / (1 - Math.pow(1 + r, -n)) }
 /** Scales the 12-month payment from the mockups to another term. */
 export const payment = (bank: Bank, term: number) => Math.round((bank.pay * annuity(term)) / annuity(12))
-export const minPayment = (term: number) => Math.floor(Math.min(...banks.map((b) => payment(b, term))) / 100) * 100
+/** Cash loan: an ordinary annuity on the chosen amount at the bank's own rate. */
+export const cashPayment = (bank: Bank, term: number, amount: number) => Math.round(amount * annuity(term, parseFloat(bank.rate.replace(',', '.'))))
 
 // ─── МФО ────────────────────────────────────────────────────────────────────
 export type Mfo = { id: string; name: string; title?: string; sum: string; term: string; rate: string; legal: string[] }
@@ -73,7 +81,7 @@ export const consentGroups: { title: string; optional?: boolean; items: (string 
     ['Даю согласие на получение моих персональных данных от Партнеров и Финансовых организаций'],
     ['Даю согласие на получение информационных сообщений и информации о маркетинговых мероприятиях'],
   ] },
-  { title: 'Опрос', items: [
+  { title: 'Опрос', optional: true, items: [
     ['Подтверждаю, что действую в собственных интересах и к собственной выгоде, не под контролем третьих лиц, являюсь в отношении себя бенефициарным владельцем'],
     ['Подтверждаю, что не являюсь российским, иностранным публичным должностным лицом или должностным лицом публичной международной организации, а также его супругом или родственником и не имею близких деловых отношений с ним'],
     ['Подтверждаю что не являюсь налоговым резидентом США (место рождения не США, не являюсь гражданином и не проживаю в США)'],
@@ -94,7 +102,9 @@ export const profileFields: FieldDef[] = [
   { id: 'workAddress', label: 'Адрес организации', demo: 'Россия, г. Артем, Озерная ул., д. 3' },
   { id: 'workPhone', label: 'Рабочий телефон', demo: '+7 (999) 777-22-44', kind: 'phone' },
 ]
-export const jobs = ['Сотрудник организации', 'Индивидуальный предприниматель', 'Самозанятый', 'Пенсионер']
+export const jobs = ['Сотрудник организации', 'Пенсионер']
+/** Workplace questions are hidden for a pensioner. */
+export const workFields = ['employer', 'workAddress', 'workPhone']
 export const demoProfile = Object.fromEntries(profileFields.map((f) => [f.id, f.demo])) as Record<string, string>
 
 // ─── Formatting ─────────────────────────────────────────────────────────────
@@ -121,6 +131,7 @@ export const maskDate = (raw: string) => {
   return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('.')
 }
 export const maskMoney = (raw: string) => { const d = raw.replace(/\D/g, '').slice(0, 8); return d ? `${num(Number(d))} ₽` : '' }
+export const maskNumber = (raw: string) => { const d = raw.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7); return d ? num(Number(d)) : '' }
 export const phoneError = (v: string) => (!v ? 'Обязательное поле' : v.replace(/\D/g, '').length < 11 ? 'Введите номер полностью' : '')
 export const birthError = (v: string) => {
   if (!v) return 'Обязательное поле'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { consentCount, consentGroups, defaultScenario, demoProfile, type Scenario } from './data'
+import { cash, num, consentCount, consentGroups, defaultScenario, demoProfile, type Scenario } from './data'
 import { FlowCtx, LayerCtx, type Flow, type FlowState, type ScreenName } from './flow'
 import { screens } from './screens'
 
@@ -7,7 +7,7 @@ type Entry = { uid: number; name: ScreenName; arg?: string }
 type Go = { replace?: boolean; arg?: string }
 
 const freshState = (s: Scenario): FlowState => ({
-  term: 12, customTerm: '', pack: '', phone: '', birth: '',
+  amount: num(cash.start), term: 12, customTerm: '', pack: '', phone: '', birth: '',
   consents: Array(consentCount).fill(true),
   profile: s.client === 'returning' ? { ...demoProfile } : {},
   bank: 'raif', idFailed: false,
