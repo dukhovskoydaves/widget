@@ -2,8 +2,9 @@
 export type Client = 'new' | 'returning'
 export type Outcome = 'approved' | 'cooling' | 'declined' | 'noOffers' | 'idError'
 export type Product = 'goods' | 'cash'
-export type Scenario = { product: Product; client: Client; outcome: Outcome; mfo: boolean; services: boolean; ebsId: boolean; ebsSign: boolean }
-export const defaultScenario: Scenario = { product: 'goods', client: 'new', outcome: 'approved', mfo: true, services: false, ebsId: false, ebsSign: false }
+export type Device = 'mobile' | 'desktop'
+export type Scenario = { device: Device; product: Product; client: Client; outcome: Outcome; mfo: boolean; services: boolean; ebsId: boolean; ebsSign: boolean }
+export const defaultScenario: Scenario = { device: 'mobile', product: 'goods', client: 'new', outcome: 'approved', mfo: true, services: false, ebsId: false, ebsSign: false }
 
 export const outcomes: { id: Outcome; title: string; newOnly?: boolean }[] = [
   { id: 'approved', title: 'Кредит оформлен' },
@@ -54,6 +55,9 @@ export const mfos: Mfo[] = [
   { id: 'dengi', name: 'Деньги сразу', sum: '500 – 100 000 ₽', term: '1 – 395 дней', rate: '0,21 – 0,8% в день', legal: ['ООО «МКК НФ»', 'ОГРН 1166196099057', 'Рег. № 1603760008057 в госреестре МФО'] },
   { id: 'moneyman', name: 'Moneyman', sum: '3 000 – 100 000 ₽', term: '5 дней – 6 месяцев', rate: '0 – 0,8% в день', legal: ['ООО МФК «Мани Мен»', 'ОГРН 1117746442670', 'Рег. № 2110177000478 в госреестре МФО'] },
 ]
+
+/** «до …» on the offer card: the upper limit from the terms. */
+export const mfoMax = (m: Mfo) => m.sum.split('–')[1].trim()
 
 // ─── Optional service packages ──────────────────────────────────────────────
 export type Pack = { id: string; name: string; price: number; items: string[] }

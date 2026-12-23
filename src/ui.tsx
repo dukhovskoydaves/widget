@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { asset } from './assets'
 import { consentGroups, goods, num, order } from './data'
@@ -6,9 +6,31 @@ import { LayerCtx, useFlow } from './flow'
 
 export const Icon = ({ n, s = 24 }: { n: string; s?: number }) => <img src={asset(n)} alt="" width={s} height={s} draggable={false} />
 
+// On desktop the back arrow and the buttons live inside the main card, not around it.
+const HostCtx = createContext<{ back?: () => void; actions?: ReactNode } | null>(null)
+export const CardActions = () => { const h = useContext(HostCtx); return h?.actions ? <div className="card-actions">{h.actions}</div> : null }
+/** `main` marks the card that hosts them. */
+export function Card({ children, className = '', main }: { children: ReactNode; className?: string; main?: boolean }) {
+  const h = useContext(HostCtx)
+  return (
+    <section className={`card ${className}`}>
+      {main && h?.back && <div className="card-head"><button className="icon-btn" onClick={h.back} aria-label="Назад"><BackArrow /></button></div>}
+      {children}
+      {main && <CardActions />}
+    </section>
+  )
+}
+
 // ─── Page shell ─────────────────────────────────────────────────────────────
-export function Page({ children, actions, back, close, title, bare, loose }: { children: ReactNode; actions?: ReactNode; back?: boolean; close?: boolean; title?: string; bare?: boolean; /** Buttons sit at the end of the page instead of being pinned. */ loose?: boolean }) {
+export function Page({ children, actions, back, close, title, bare, loose, wide }: { children: ReactNode; actions?: ReactNode; back?: boolean; close?: boolean; title?: string; bare?: boolean; /** Buttons sit at the end of the page instead of being pinned. */ loose?: boolean; /** Desktop: no single card, so the back arrow and the buttons belong to the page. */ wide?: boolean }) {
   const f = useFlow()
+  const inCard = f.desk && !loose && !wide && !bare
+  if (inCard) { return (
+    <div className="page">
+      <header className="top"><span className="top-side" /><button className="logo" onClick={f.toSetup} aria-label="Ванта, к выбору сценария"><img src={asset('logo.svg')} alt="" width="96.19" height="12" /></button><span className="top-side" /></header>
+      <main className="content"><HostCtx.Provider value={{ back: back || close ? f.back : undefined, actions }}>{children}</HostCtx.Provider></main>
+    </div>
+  ) }
   return (
     <div className="page">
       <header className={`top ${bare ? 'tall' : ''}`}>
@@ -115,6 +137,7 @@ export const Check = ({ on, onChange, bad, label }: { on: CheckState; onChange: 
 /** Bottom sheet: 75% of the screen, or with `hug` as tall as its content (30–80%). The content scrolls, the close button and `actions` stay in place. */
 export function Sheet({ children, onClose, label, head, actions, hug }: { children: ReactNode; onClose: () => void; label: string; head?: ReactNode; actions?: ReactNode; hug?: boolean }) {
   const layer = useContext(LayerCtx)
+  const { desk } = useFlow()
   const [closing, setClosing] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const close = () => { if (closing) return; setClosing(true); setTimeout(onClose, 260) }
@@ -130,7 +153,8 @@ export function Sheet({ children, onClose, label, head, actions, hug }: { childr
     <div className={`overlay ${closing ? 'closing' : ''}`}>
       <div className="scrim" onClick={close} />
       <div className={`sheet ${hug ? 'hug' : ''}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={box}>
-        {head ?? <div className="sheet-top"><button className="icon-btn" onClick={close} aria-label="Закрыть"><Icon n="close.svg" /></button></div>}
+        {(desk || !head) && <div className="sheet-top"><button className="icon-btn" onClick={close} aria-label="Закрыть"><Icon n="close.svg" /></button></div>}
+        {head}
         <div className="sheet-body">{children}</div>
         {actions && <div className="sheet-actions">{actions}</div>}
       </div>

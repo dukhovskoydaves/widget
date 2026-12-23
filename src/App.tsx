@@ -30,10 +30,13 @@ export function App() {
   const [leaving, setLeaving] = useState<Entry | null>(null)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
   const live = useRef(current)
+  const device = useRef(scenario.device)
 
   const show = useCallback((e: Entry, d: 'fwd' | 'back') => {
     if (e.uid === live.current.uid) return
-    setLeaving(reduced() ? null : live.current)
+    // Entering or leaving the desktop layout changes the frame itself, so nothing slides.
+    const reframed = device.current === 'desktop' && (e.name === 'setup' || live.current.name === 'setup')
+    setLeaving(reduced() || reframed ? null : live.current)
     live.current = e
     setDir(d)
     setCurrent(e)
@@ -78,6 +81,7 @@ export function App() {
   }, [])
 
   const start = useCallback((from: number, s: Scenario) => {
+    device.current = s.device
     setScenario(s)
     setState(freshState())
     go(from, 'calc')
@@ -88,8 +92,15 @@ export function App() {
   const base = useMemo(() => {
     let i = 0
     const consentOk = consentGroups.every((g) => g.items.every(() => { const v = state.consents[i++]; return g.optional || v }))
-    return { scenario, state, patch, back, toSetup, consentOk }
+    return { desk: scenario.device === 'desktop', scenario, state, patch, back, toSetup, consentOk }
   }, [scenario, state, patch, back, toSetup])
+
+  const desk = scenario.device === 'desktop' && current.name !== 'setup'
+  useEffect(() => {
+    // On a real phone, zoom out far enough for the desktop layout to fit.
+    const small = Math.min(screen.width, screen.height) < 700
+    document.querySelector('meta[name=viewport]')?.setAttribute('content', desk && small ? 'width=820' : 'width=device-width, initial-scale=1, viewport-fit=cover')
+  }, [desk])
 
   const layer = (e: Entry, role: 'in' | 'out') => {
     const Screen = screens[e.name]
@@ -102,7 +113,7 @@ export function App() {
   }
 
   return (
-    <div className="stage">
+    <div className={`stage ${desk ? 'desk' : ''}`}>
       <div className="phone">{leaving && layer(leaving, 'out')}{layer(current, 'in')}</div>
       {current.name !== 'setup' && (
         <nav className="stage-nav" aria-label="Управление прототипом">

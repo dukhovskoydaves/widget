@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type ComponentType, type PointerEvent as PE, type ReactNode } from 'react'
 import { asset } from './assets'
 import {
-  banks, birthError, defaultScenario, jobs, maskDate, maskMoney, maskPhone, maskNumber, mfos, months, num, order, outcomes, packs, cash, workFields,
+  banks, birthError, defaultScenario, jobs, maskDate, maskMoney, maskPhone, maskNumber, mfos, mfoMax, months, num, order, outcomes, packs, cash, workFields,
   phoneError, plural, profileFields, serviceText, terms, type Bank, type Mfo, type Pack, type Scenario,
 } from './data'
 import { useFlow, useLoan, type ScreenName } from './flow'
-import { Button, Cart, CodeInput, Consent, Field, Heading, Icon, Lender, Loader, Page, Progress, Sheet, useResend } from './ui'
+import { Button, Card, CardActions, Cart, CodeInput, Consent, Field, Heading, Icon, Lender, Loader, Page, Progress, Sheet, useResend } from './ui'
 
 const useAfter = (ms: number, fn: () => void) => { useEffect(() => { const t = setTimeout(fn, ms); return () => clearTimeout(t) }, []) }
-const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => <section className={`card ${className}`}>{children}</section>
 
 // ═══ Setup ══════════════════════════════════════════════════════════════════
 function Setup() {
@@ -27,6 +26,10 @@ function Setup() {
       <header className="top"><span className="top-side" /><span className="logo"><img src={asset('logo.svg')} alt="Ванта" width="96.19" height="12" /></span><span className="top-side" /></header>
       <main className="content setup">
         <div className="setup-head"><h1>Прототип виджета</h1><p>Выберите сценарий. Вернуться сюда можно с любого экрана, нажав на логотип.</p></div>
+        <Card className="setup-card"><h2>Устройство</h2><div role="radiogroup" aria-label="Устройство">
+          {radio(s.device === 'mobile', 'Телефон', () => up({ device: 'mobile' }), 'Мобильная версия')}
+          {radio(s.device === 'desktop', 'Компьютер', () => up({ device: 'desktop' }), 'Десктопная версия на всё окно')}
+        </div></Card>
         <Card className="setup-card"><h2>Продукт</h2><div role="radiogroup" aria-label="Продукт">
           {radio(s.product === 'goods', 'Товарный кредит', () => up({ product: 'goods' }), 'На покупку в магазине партнёра')}
           {radio(s.product === 'cash', 'Кредит наличными', () => up({ product: 'cash' }), 'Клиент сам выбирает сумму')}
@@ -125,8 +128,24 @@ function Amount({ error, onTouch }: { error: string; onTouch: () => void }) {
   )
 }
 
+/** Desktop: terms as segments, with the custom term as the last one. */
+function TermSegments({ bad }: { bad: boolean }) {
+  const { state, patch } = useFlow()
+  const own = state.customTerm !== ''
+  return (
+    <section className="segments">
+      <div>
+        {terms.filter((t) => t >= 6).map((t) => <button key={t} aria-pressed={!own && state.term === t} className={!own && state.term === t ? 'on' : ''} onClick={() => patch({ term: t, customTerm: '' })}>{t} мес</button>)}
+        <input className={own ? (bad ? 'wrong' : 'on') : ''} value={state.customTerm} placeholder="Свой срок" aria-label="Свой срок" aria-invalid={bad} inputMode="numeric" autoComplete="off"
+          onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 2), n = Number(v); patch(n >= 4 && n <= 36 ? { customTerm: v, term: n } : { customTerm: v }) }} />
+      </div>
+      {bad && <p className="err" role="alert">От 4 до 36 месяцев</p>}
+    </section>
+  )
+}
+
 function Calc() {
-  const { state, patch, go, scenario } = useFlow()
+  const { state, patch, go, scenario, desk } = useFlow()
   const custom = Number(state.customTerm)
   const bad = state.customTerm !== '' && (custom < 4 || custom > 36)
   const sv = scenario.services
@@ -145,11 +164,46 @@ function Calc() {
     packsRef.current!.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
   const { mfo } = scenario
+  const amountField = isCash ? <Amount error={touched && amountBad ? `Введите сумму от ${num(cash.min)} до ${num(cash.max)} ₽` : ''} onTouch={() => setTouched(true)} /> : <Cart />
+  const packList = sv && (
+    <section className="card packs" ref={packsRef}>
+      <h2>Выберите дополнительные услуги</h2><p>Стоимость пакета за месяц</p>
+      <div role="radiogroup" aria-label="Дополнительные услуги">
+        {[...packs, { id: 'none', name: 'Без услуг', price: 0 }].map((p) => (
+          <button key={p.id} role="radio" aria-checked={state.pack === p.id} className={`pack-row ${state.pack === p.id ? 'on' : ''}`} onClick={() => patch({ pack: p.id })}>
+            <i className="dot" /><span>{p.name}</span><span>{p.price ? `от ${num(p.price)} ₽` : '0 ₽'}</span>
+          </button>
+        ))}
+      </div>
+      {hint && !state.pack && <p className="err" role="alert">Выберите пакет или вариант «Без услуг»</p>}
+      <button className="btn small secondary" onClick={() => go('services')}>Что входит?</button>
+    </section>
+  )
+  const offerCard = (
+    <div className="offer-card">
+      <div className="offer-sum">
+        {mfo ? <img src={asset('partners.png')} alt="" height="35" /> : <span className="stack"><img src={asset('alfa-round.svg')} alt="" /><img src={asset('tbank.png')} alt="" /><b>+2</b></span>}
+        <strong>{mfo ? 'Банки и МФО' : amountBad ? 'Банки' : `От ${num(from)} ₽/мес`}</strong>
+      </div>
+      <button className="offer-go" disabled={bad} onClick={next}>Узнать предложения<Icon n="arrow-right.svg" /></button>
+    </div>
+  )
+  const leave = (kind: 'secondary' | 'ghost') => <Button kind={kind} onClick={() => go('exit', { arg: 'partner' })}>Назад на сайт партнёра</Button>
+  if (desk) return (
+    <div className={`page calc ${isCash ? 'cash' : ''}`}>
+      <Header />
+      <main className="content">
+        <div className="calc-box">{amountField}<TermSegments bad={bad} /></div>
+        {packList}
+        <div className="calc-end">{offerCard}<Legal />{leave('ghost')}</div>
+      </main>
+    </div>
+  )
   return (
     <div className={`page calc ${isCash ? 'cash' : ''} ${sv ? 'with-packs' : ''}`}>
       <Header />
       <main className="content">
-        {isCash ? <Amount error={touched && amountBad ? `Введите сумму от ${num(cash.min)} до ${num(cash.max)} ₽` : ''} onTouch={() => setTouched(true)} /> : <Cart />}
+        {amountField}
         <section className="card term">
           <h2>Период</h2>
           <TermPicker term={state.term} onPick={(t) => patch({ term: t, customTerm: '' })} />
@@ -158,31 +212,12 @@ function Calc() {
               onChange={(v) => { const n = Number(v); patch(n >= 4 && n <= 36 ? { customTerm: v, term: n } : { customTerm: v }) }} />
           </div>
         </section>
-        {sv && (
-          <section className="card packs" ref={packsRef}>
-            <h2>Выберите дополнительные услуги</h2><p>Стоимость пакета за месяц</p>
-            <div role="radiogroup" aria-label="Дополнительные услуги">
-              {[...packs, { id: 'none', name: 'Без услуг', price: 0 }].map((p) => (
-                <button key={p.id} role="radio" aria-checked={state.pack === p.id} className={`pack-row ${state.pack === p.id ? 'on' : ''}`} onClick={() => patch({ pack: p.id })}>
-                  <i className="dot" /><span>{p.name}</span><span>{p.price ? `от ${num(p.price)} ₽` : '0 ₽'}</span>
-                </button>
-              ))}
-            </div>
-            {hint && !state.pack && <p className="err" role="alert">Выберите пакет или вариант «Без услуг»</p>}
-            <button className="btn small secondary" onClick={() => go('services')}>Что входит?</button>
-          </section>
-        )}
+        {packList}
         {sv && <Legal />}
-        {(sv || !isCash) && <Button kind={sv && !isCash ? 'secondary' : 'ghost'} onClick={() => go('exit', { arg: 'partner' })}>Назад на сайт партнёра</Button>}
+        {(sv || !isCash) && leave(sv && !isCash ? 'secondary' : 'ghost')}
       </main>
       <footer className="offer-foot">
-        <div className="offer-card">
-          <div className="offer-sum">
-            {mfo ? <img src={asset('partners.png')} alt="" height="35" /> : <span className="stack"><img src={asset('alfa-round.svg')} alt="" /><img src={asset('tbank.png')} alt="" /><b>+2</b></span>}
-            <strong>{mfo ? 'Банки и МФО' : amountBad ? 'Банки' : `От ${num(from)} ₽/мес`}</strong>
-          </div>
-          <button className="offer-go" disabled={bad} onClick={next}>Узнать предложения<Icon n="arrow-right.svg" /></button>
-        </div>
+        {offerCard}
         {!sv && !isCash && <Legal />}
       </footer>
     </div>
@@ -197,7 +232,7 @@ function Services() {
   const { back } = useFlow()
   const [open, setOpen] = useState<Pack | null>(null)
   return (
-    <Page back>
+    <Page back wide>
       <div className="services-head"><h1>Дополнительные услуги</h1><p>Стоимость пакета за месяц</p></div>
       {packs.map((p) => (
         <section className="service" key={p.id}>
@@ -226,9 +261,9 @@ function Register() {
   const pe = phoneError(state.phone), be = birthError(state.birth)
   return (
     <Page back actions={<Button onClick={() => (pe || be || !consentOk ? setTried(true) : go('sms'))}>Подтвердить</Button>}>
-      <Card className="center">
+      <Card main className="center">
         <Progress step={1} />
-        <Heading title={<>Введите<br />ваши данные</>} text="Введите номер телефона и дату рождения, по ним мы авторизуем вас быстро" />
+        <Heading title={<>Введите <br />ваши данные</>} text="Введите номер телефона и дату рождения, по ним мы авторизуем вас быстро" />
         <div className="fields">
           <Field label="Номер телефона" value={state.phone} onChange={(v) => patch({ phone: v })} mask={maskPhone} mode="tel" demo="+7 (905) 334-54-54" error={tried ? pe : ''} />
           <Field label="Дата рождения" value={state.birth} onChange={(v) => patch({ birth: v })} mask={maskDate} mode="numeric" demo="05.05.2005" error={tried ? be : ''} />
@@ -240,6 +275,7 @@ function Register() {
 }
 
 function CodeStep({ title, text, progress, onDone }: { title: ReactNode; text: string; progress?: boolean; onDone: () => void }) {
+  const { desk } = useFlow()
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -250,11 +286,11 @@ function CodeStep({ title, text, progress, onDone }: { title: ReactNode; text: s
     return () => clearTimeout(t)
   }, [busy])
   return (
-    <Page back actions={<>
+    <Page back={!desk || progress} actions={<>
       <Button kind="secondary" dim={code.length < 4} disabled={resend.left > 0} onClick={() => { resend.restart(); setCode(''); setError('') }}>{resend.label}</Button>
       {code.length === 4 && <Button loading={busy} onClick={() => setBusy(true)}>Подтвердить</Button>}
     </>}>
-      <Card className="center">
+      <Card main className="center">
         {progress && <Progress step={2} />}
         <Heading title={title} text={text} />
         <CodeInput value={code} onChange={(v) => { if (!busy) { setCode(v); setError('') } }} error={error} />
@@ -264,13 +300,13 @@ function CodeStep({ title, text, progress, onDone }: { title: ReactNode; text: s
 }
 function Sms() {
   const { state, scenario, go } = useFlow()
-  return <CodeStep progress title={<>Введите<br />код из СМС</>} text={`Мы отправили его на ${state.phone.replace(/ /g, '\u00a0').replace(/-/g, '\u2011')}`} onDone={() => go(scenario.client === 'new' ? 'identity' : 'phoneOk')} />
+  return <CodeStep progress title={<>Введите <br />код из СМС</>} text={`Мы отправили его на ${state.phone.replace(/ /g, '\u00a0').replace(/-/g, '\u2011')}`} onDone={() => go(scenario.client === 'new' ? 'identity' : 'phoneOk')} />
 }
 
 // ═══ Waiting screens ════════════════════════════════════════════════════════
 function Waiting({ title, text, note, ms, to }: { title: string; text: ReactNode; note?: string; ms: number; to: () => void }) {
   useAfter(ms, to)
-  return <Page><Card className="center wait"><Heading title={title} text={text} /><Loader />{note && <p className="wait-note">{note}</p>}</Card></Page>
+  return <Page><Card main className="center wait"><Heading title={title} text={text} /><Loader />{note && <p className="wait-note">{note}</p>}</Card></Page>
 }
 /** Returning client: no identification and no questionnaire, straight to the offers. */
 const PhoneOk = () => { const { go } = useFlow(); return <Waiting title="Номер подтверждён" text="Пожалуйста, не закрывайте страницу пока мы готовим следующий шаг" ms={2600} to={() => go('offers', { replace: true })} /> }
@@ -295,7 +331,7 @@ function Fetching() {
     const t = setTimeout(() => setLeft(left - 1), left === 100 ? 700 : 45); return () => clearTimeout(t)
   }, [left])
   const m = Math.floor(left / 60)
-  return <Page><Card className="center wait timer-card"><Heading title="Получаем данные" text="Обычно это занимает не больше двух минут, пожалуйста, не закрывайте страницу" />
+  return <Page><Card main className="center wait timer-card"><Heading title="Получаем данные" text="Обычно это занимает не больше двух минут, пожалуйста, не закрывайте страницу" />
     <div className="timer"><span className={m ? '' : 'off'}>0{m}</span>:<span>{String(left % 60).padStart(2, '0')}</span></div></Card></Page>
 }
 
@@ -313,7 +349,7 @@ const benefits = [
 ] as const
 
 function Identity() {
-  const { go, scenario, consentOk } = useFlow()
+  const { go, scenario, consentOk, desk } = useFlow()
   const [m, setM] = useState<Method>('gu')
   const [more, setMore] = useState(scenario.ebsId)
   const [info, setInfo] = useState<Method | null>(null)
@@ -336,13 +372,14 @@ function Identity() {
           {more && scenario.ebsId && row('ebs')}
         </div>
       </Card>
-      <section className="card benefits">{benefits.map(([i, t, d]) => <div key={t}><img src={asset(i)} alt="" /><p><b>{t}</b>{d}</p></div>)}</section>
+      <section className="card benefits">{benefits.map(([i, t, d]) => <div className="benefit" key={t}><img src={asset(i)} alt="" /><p><b>{t}</b>{desk && t === 'Безопасно' ? 'Данные только для финансовых операций' : d}</p></div>)}<CardActions /></section>
       {info && (
         <Sheet onClose={() => setInfo(null)} label="Как пройти идентификацию"
           actions={<Button onClick={() => { const x = info; setInfo(null); next(x) }}>Продолжить</Button>}>
           <div className="how">
             <img className={info === 'alfa' ? '' : 'edge'} src={asset(methods[info].icon)} alt="" />
-            <h2>Как пройти идентификацию<br />через {methods[info].title}?</h2>
+            <h2>Как пройти идентификацию <br />через {methods[info].title}?</h2>
+            {desk && info === 'alfa' && <p className="blue">Для подтверждения личности через приложение Альфа-банка, обновите его до актуальной версии</p>}
             {info === 'ebs' && <p className="blue">Требуется регистрация в ЕБС</p>}
             <ol>{methods[info].steps.map((s) => <li key={s}>{s}</li>)}</ol>
           </div>
@@ -359,17 +396,17 @@ function DemoService() {
   const name = ebs ? 'ЕБС' : arg === 'alfa' ? 'Alfa ID' : 'Госуслуги'
   return (
     <Page back actions={<Button onClick={() => (ebs ? go('checking', { replace: true, arg }) : go('fetching', { replace: true }))}>Продолжить</Button>}>
-      <Card className="center demo"><em>Демо-шаг</em>
+      <Card main className="center demo"><em>Демо-шаг</em>
         <Heading title={`Здесь откроется ${ebs ? 'сервис\u00a0ЕБС' : name}`} text={ebs ? 'Клиент подтверждает личность по биометрии и возвращается в Ванту. В прототипе этот шаг пропущен.' : 'Клиент входит в свой аккаунт, разрешает доступ к данным и возвращается в Ванту. В прототипе этот шаг пропущен.'} />
       </Card>
     </Page>
   )
 }
 
-const Verified = () => { const { go } = useFlow(); return <Page actions={<Button onClick={() => go('profile')}>Продолжить</Button>}><Card className="center status"><img src={asset('ok.png')} alt="" /><Heading title="Аккаунт подтверждён" text="Осталось проверить анкету" /></Card></Page> }
+const Verified = () => { const { go } = useFlow(); return <Page actions={<Button onClick={() => go('profile')}>Продолжить</Button>}><Card main className="center status"><img src={asset('ok.png')} alt="" /><Heading title="Аккаунт подтверждён" text="Осталось проверить анкету" /></Card></Page> }
 const IdError = () => {
   const { go } = useFlow()
-  return <Page actions={<Button onClick={() => go('demoService', { replace: true, arg: 'gu' })}>Перейти в Госуслуги</Button>}><Card className="center status"><img src={asset('warn.png')} alt="" />
+  return <Page actions={<Button onClick={() => go('demoService', { replace: true, arg: 'gu' })}>Перейти в Госуслуги</Button>}><Card main className="center status"><img src={asset('warn.png')} alt="" />
     <div className="heading"><h1>Не удалось вас идентифицировать</h1><div className="reasons">Возможные причины:<ul>
       <li>Вы не выдали запрошенные разрешения, необходимо вернуться на Госуслуги и разрешить доступ,</li><li>Ваша учетная запись на Госуслугах не подтверждена, необходимо подтвердить учетную запись на Госуслугах,</li>
       <li>В вашей учетной записи отсутствуют ФИО, ИНН или паспортные данные, их необходимо заполнить на Госуслугах,</li><li>Произошла другая ошибка, необходимо попробовать пройти идентификацию еще раз.</li></ul></div></div></Card></Page>
@@ -377,7 +414,7 @@ const IdError = () => {
 
 // ═══ Questionnaire ══════════════════════════════════════════════════════════
 function Profile() {
-  const { state, patch, go } = useFlow()
+  const { state, patch, go, desk } = useFlow()
   const [tried, setTried] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const fields = profileFields.filter((f) => state.profile.job !== 'Пенсионер' || !workFields.includes(f.id))
@@ -389,8 +426,8 @@ function Profile() {
   }
   return (
     <Page actions={<><Button onClick={submit}>Все верно</Button><Button kind="ghost" onClick={() => { const i = box.current?.querySelector('input'); i?.scrollIntoView({ block: 'center', behavior: 'smooth' }); i?.focus({ preventScroll: true }) }}>Нет, есть ошибки</Button></>}>
-      <Card className="center profile">
-        <div className="who"><h1>Иванов Иван Иванович,</h1><p>Паспорт 1234 123456 от 01.01.2012</p></div>
+      <Card main className="center profile">
+        <div className="who"><h1>Иванов Иван Иванович{!desk && ','}</h1><p>Паспорт 1234 123456 от 01.01.2012</p></div>
         <p className="blue two"><b>Нам нужно еще немного данных</b>чтобы вы могли получить лучшие условия от банка</p>
         <div className="fields" ref={box}>
           {fields.map((f) => <Field key={f.id} label={f.label} value={state.profile[f.id] ?? ''} demo={f.demo} clear options={f.kind === 'select' ? jobs : undefined}
@@ -406,7 +443,7 @@ function Profile() {
 const Rows = ({ rows }: { rows: [string, string][] }) => <dl className="rows">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 
 function Offers() {
-  const { scenario, state, patch, go, arg } = useFlow()
+  const { scenario, state, patch, go, arg, desk } = useFlow()
   const { isCash, amount, pay } = useLoan()
   const none = scenario.outcome === 'noOffers'
   const [ready, setReady] = useState(arg === 'ready' ? 3 : 0)
@@ -424,16 +461,16 @@ function Offers() {
         : <section className="offers"><h2 aria-live="polite">{done ? `${total} ${plural(total, 'предложение', 'предложения', 'предложений')}` : 'Ждём предложения'}</h2>
           {banks.map((b, i) => (none || i >= ready
             ? <div className="card offer skeleton" key={b.id} aria-hidden="true"><div><i className="sk-logo" /><i className="sk-name" /><i className="sk-dot" /></div><div><i className="sk-sum" /><i className="sk-btn" /></div></div>
-            : <div className="card offer fade" key={b.id}>
-              <div><Lender id={b.id} size={40} /><h3>{b.name}</h3><button className="icon-btn" onClick={() => setBank(b)} aria-label={`Подробнее: ${b.name}`}><Icon n="info.svg" /></button></div>
-              <div><p>{num(pay(b))} <span>₽/мес</span></p><button className="mini" onClick={() => pick(b)}>Выбрать</button></div>
+            : <div className="card offer bank fade" key={b.id} onClick={desk ? () => pick(b) : undefined}>
+              <div><Lender id={b.id} size={40} /><h3>{b.name}</h3><button className="icon-btn" onClick={(e) => { e.stopPropagation(); setBank(b) }} aria-label={`Подробнее: ${b.name}`}><Icon n="info.svg" /></button></div>
+              <div><p>{num(pay(b))} <span>₽/мес</span></p>{desk ? <button className="icon-btn go" aria-label={`Выбрать: ${b.name}`}><Icon n="chev-down.svg" /></button> : <button className="mini" onClick={() => pick(b)}>Выбрать</button>}</div>
             </div>))}
         </section>}
       {withMfo && <section className="offers"><h2>Что ещё можно оформить<small>Займы МФО — оформление на сайте партнёра</small></h2>
         {mfos.map((x) => (
           <div className="card offer" key={x.id}>
-            <div><Lender id={x.id} size={48} /><h3>{x.name}</h3><button className="icon-btn" onClick={() => setMfo(x)} aria-label={`Подробнее: ${x.name}`}><Icon n="info.svg" /></button></div>
-            <div><p><span>до</span> 100 000 ₽</p><button className="mini" onClick={() => setMfo(x)}>Перейти<Icon n="arrow-ur.svg" s={20} /></button></div>
+            <div><Lender id={x.id} size={desk ? 40 : 48} /><h3>{x.name}</h3><button className="icon-btn" onClick={() => setMfo(x)} aria-label={`Подробнее: ${x.name}`}><Icon n="info.svg" /></button></div>
+            <div><p><span>до</span> {mfoMax(x)}</p><button className="mini" onClick={() => setMfo(x)}>Перейти<Icon n="arrow-ur.svg" s={20} /></button></div>
           </div>))}
       </section>}
       {bank && <Sheet hug onClose={() => setBank(null)} label={bank.short} actions={<Button onClick={() => pick(bank)}>Продолжить</Button>}><div className="lender-head"><Lender id={bank.id} size={48} /><h2>{bank.short}</h2></div>
@@ -442,7 +479,7 @@ function Offers() {
         <Button icon="arrow-ur.svg" onClick={() => go('exit', { arg: mfo.name })}>Перейти на сайт партнёра</Button>
         <p className="mfo-legal">{mfo.legal.map((l) => <span key={l}>{l}</span>)}</p></>}><div className="lender-head"><Lender id={mfo.id} size={48} /><h2>{mfo.title ?? mfo.name}</h2></div>
         <Rows rows={[['Сумма', mfo.sum], ['Срок', mfo.term], ['Ставка', mfo.rate]]} />
-        <p className="mfo-text">Займ оформляется на сайте партнёра. Решение и условия — от МФО</p></Sheet>}
+        <p className="mfo-text">Займ оформляется на сайте партнёра. Решение{' '}<span className="nb">и условия — от МФО</span></p></Sheet>}
     </Page>
   )
 }
@@ -457,7 +494,7 @@ function OfferCard() {
   const items = scenario.services ? pack?.items ?? ['Без услуг'] : ['Страхование жизни']
   const price = scenario.services ? pack?.price ?? 0 : 500
   return (
-    <Card className="center offer-view">
+    <Card main className="center offer-view">
       <h1>Предложение<br />от {b.name.replace('Банк', 'Банка')}</h1>
       <dl className="terms">
         <div><dt>Банк</dt><dd>{b.short}<Lender id={b.id} size={16} /></dd></div>
@@ -490,27 +527,27 @@ function Agreement() {
 }
 function EbsSign() {
   const { go } = useFlow()
-  return <Page back actions={<Button onClick={() => go('ebsLoading', { arg: 'ebs-sign' })}>Подтвердить личность</Button>}><Card className="center status ebs-sign"><img className="edge" src={asset('ebs.svg')} alt="" /><Heading title="Подтвердите личность" text="Чтобы продолжить оформление, пройдите проверку через Единую биометрическую систему" /></Card></Page>
+  return <Page back actions={<Button onClick={() => go('ebsLoading', { arg: 'ebs-sign' })}>Подтвердить личность</Button>}><Card main className="center status ebs-sign"><img className="edge" src={asset('ebs.svg')} alt="" /><Heading title="Подтвердите личность" text="Чтобы продолжить оформление, пройдите проверку через Единую биометрическую систему" /></Card></Page>
 }
 function SignCode() {
   const { state, go } = useFlow()
   const b = banks.find((x) => x.id === state.bank)!
-  return <CodeStep title={<>Получение кредита<br />от {b.name.replace('Банк', 'Банка')}</>} text={`Мы отправили СМС с кодом для подписания кредитного договора на ${state.phone.replace(/ /g, '\u00a0').replace(/-/g, '\u2011')}`} onDone={() => go('signing')} />
+  return <CodeStep title={<>Получение кредита <br />от {b.name.replace('Банк', 'Банка')}</>} text={`Мы отправили СМС с кодом для подписания кредитного договора на ${state.phone.replace(/ /g, '\u00a0').replace(/-/g, '\u2011')}`} onDone={() => go('signing')} />
 }
 
 // ═══ Results ════════════════════════════════════════════════════════════════
 function Result() {
-  const { scenario, state, go } = useFlow()
+  const { scenario, state, go, desk } = useFlow()
   const b = banks.find((x) => x.id === state.bank)!
   const loan = useLoan()
   const kind = scenario.outcome === 'declined' || scenario.outcome === 'cooling' ? scenario.outcome : 'approved'
-  const sum = <div className="res-sum"><p>Кредит на {months(state.term)}</p><strong>{num(loan.pay(b))} <span>₽/мес</span></strong>{kind === 'declined' && <p>К сожалению, банк пока не может оформить этот кредит для вас</p>}</div>
+  const sum = <div className="res-sum"><p>Кредит на {desk && loan.isCash ? `${num(loan.amount)} ₽ на ` : ''}{months(state.term)}</p><strong>{num(loan.pay(b))} <span>₽/мес</span></strong>{kind === 'declined' && <p>К сожалению, банк пока не может оформить этот кредит для вас</p>}</div>
   const exit = (arg: string) => () => go('exit', { arg })
   return (
-    <Page actions={<><Button onClick={exit('cabinet')}>В личный кабинет</Button><Button kind="ghost" onClick={exit('partner')}>Назад на сайт партнёра</Button></>}>
+    <Page wide actions={<><Button onClick={exit('cabinet')}>В личный кабинет</Button><Button kind="ghost" onClick={exit('partner')}>Назад на сайт партнёра</Button></>}>
       <div className="result">
         <img src={asset({ approved: 'ok.png', declined: 'declined.png', cooling: 'clock.png' }[kind])} alt="" />
-        <h1>{{ approved: <>Кредит успешно<br />оформлен</>, declined: 'Кредит не оформлен', cooling: 'Договор подписан' }[kind]}</h1>
+        <h1>{{ approved: <>Кредит успешно <br />оформлен</>, declined: 'Кредит не оформлен', cooling: 'Договор подписан' }[kind]}</h1>
         {kind === 'cooling' ? <><p className="res-wait">Ждем подтверждения от банка</p><div className="res-cool"><p>До конца периода охлаждения договора осталось:</p><strong>04 ч 44 м</strong></div></> : sum}
         {kind !== 'declined' && loan.isCash && <div className="res-cart res-bank"><span><Lender id={b.id} size={36} />{b.name}</span><span>+{num(loan.amount)} ₽</span></div>}
         {kind !== 'declined' && !loan.isCash && <div className="res-cart"><Cart /><p>Вы можете узнать информацию о вашем заказе в личном кабинете или вернуться на сайт магазина</p></div>}
@@ -529,7 +566,7 @@ function Result() {
 function Exit() {
   const { arg = '', back, toSetup } = useFlow()
   const title = { partner: 'Здесь откроется сайт партнёра', cabinet: 'Здесь откроется личный кабинет', rating: 'Здесь откроется сервис о кредитном рейтинге' }[arg] ?? `Здесь откроется сайт ${arg}`
-  return <Page back actions={<><Button onClick={toSetup}>Выбрать другой сценарий</Button><Button kind="ghost" onClick={back}>Вернуться в виджет</Button></>}><Card className="center demo"><em>Демо-шаг</em><Heading title={title} text="Клиент выходит из виджета. В прототипе переход отключён." /></Card></Page>
+  return <Page back actions={<><Button onClick={toSetup}>Выбрать другой сценарий</Button><Button kind="ghost" onClick={back}>Вернуться в виджет</Button></>}><Card main className="center demo"><em>Демо-шаг</em><Heading title={title} text="Клиент выходит из виджета. В прототипе переход отключён." /></Card></Page>
 }
 
 export const screens: Record<ScreenName, ComponentType> = {

@@ -12,6 +12,8 @@ export type FlowState = {
   consents: boolean[]; profile: Record<string, string>; bank: string; idFailed: boolean
 }
 export type Flow = {
+  /** Desktop layout: full window, buttons inside the cards, modals instead of bottom sheets. */
+  desk: boolean
   scenario: Scenario; state: FlowState; consentOk: boolean; arg?: string
   patch: (p: Partial<FlowState>) => void
   go: (name: ScreenName, o?: { replace?: boolean; arg?: string }) => void
