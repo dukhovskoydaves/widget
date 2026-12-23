@@ -39,6 +39,7 @@ function Setup() {
           {outcomes.filter((o) => isNew || !o.newOnly).map((o) => radio(s.outcome === o.id, o.title, () => up({ outcome: o.id })))}
         </div></Card>
         <Card className="setup-card"><h2>Дополнительно</h2><div>
+          {toggle(s.mfo, 'МФО', 'Займы МФО в списке предложений', () => up({ mfo: !s.mfo }))}
           {toggle(s.services, 'Дополнительные услуги', 'Выбор пакета в калькуляторе', () => up({ services: !s.services }))}
           {toggle(s.ebsId, 'ЕБС при идентификации', isNew ? 'Ещё один способ подтвердить личность' : 'Только для нового клиента', () => up({ ebsId: !s.ebsId }), !isNew)}
           {toggle(s.ebsSign, 'ЕБС при подписании', 'Проверка перед кодом из СМС', () => up({ ebsSign: !s.ebsSign }))}
@@ -143,8 +144,7 @@ function Calc() {
     if (top < page.clientHeight / 3) setHint(true)
     packsRef.current!.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
-  // The two products use the footer variants the other way round in the mockups.
-  const partners = isCash ? !sv : sv
+  const { mfo } = scenario
   return (
     <div className={`page calc ${isCash ? 'cash' : ''} ${sv ? 'with-packs' : ''}`}>
       <Header />
@@ -178,8 +178,8 @@ function Calc() {
       <footer className="offer-foot">
         <div className="offer-card">
           <div className="offer-sum">
-            {partners ? <img src={asset('partners.png')} alt="" height="35" /> : <span className="stack"><img src={asset('alfa-round.svg')} alt="" /><img src={asset('tbank.png')} alt="" /><b>+2</b></span>}
-            <strong>{partners || amountBad ? 'Банки и МФО' : `От ${num(from)} ₽/мес`}</strong>
+            {mfo ? <img src={asset('partners.png')} alt="" height="35" /> : <span className="stack"><img src={asset('alfa-round.svg')} alt="" /><img src={asset('tbank.png')} alt="" /><b>+2</b></span>}
+            <strong>{mfo ? 'Банки и МФО' : amountBad ? 'Банки' : `От ${num(from)} ₽/мес`}</strong>
           </div>
           <button className="offer-go" disabled={bad} onClick={next}>Узнать предложения<Icon n="arrow-right.svg" /></button>
         </div>
@@ -415,11 +415,12 @@ function Offers() {
   useEffect(() => { if (ready >= 3) return; const t = setTimeout(() => setReady(ready + 1), ready ? 1100 : 1500); return () => clearTimeout(t) }, [ready])
   const pick = (b: Bank) => { patch({ bank: b.id }); go('offer') }
   const done = ready >= 3
-  const total = banks.length + mfos.length
+  const { mfo: withMfo } = scenario
+  const total = banks.length + (withMfo ? mfos.length : 0)
   return (
     <Page actions={<Button kind="ghost" onClick={() => go('exit', { arg: 'partner' })}>Назад на сайт партнёра</Button>}>
       {none && done
-        ? <Card className="center status fade"><img src={asset('warn.png')} alt="" /><Heading title="Мы не смогли подобрать для Вас подходящее предложение" text="Рекомендуем ознакомиться с предложениями наших партнёров" /></Card>
+        ? <Card className="center status fade"><img src={asset('warn.png')} alt="" /><Heading title="Мы не смогли подобрать для Вас подходящее предложение" text={withMfo ? 'Рекомендуем ознакомиться с предложениями наших партнёров' : undefined} /></Card>
         : <section className="offers"><h2 aria-live="polite">{done ? `${total} ${plural(total, 'предложение', 'предложения', 'предложений')}` : 'Ждём предложения'}</h2>
           {banks.map((b, i) => (none || i >= ready
             ? <div className="card offer skeleton" key={b.id} aria-hidden="true"><div><i className="sk-logo" /><i className="sk-name" /><i className="sk-dot" /></div><div><i className="sk-sum" /><i className="sk-btn" /></div></div>
@@ -428,13 +429,13 @@ function Offers() {
               <div><p>{num(pay(b))} <span>₽/мес</span></p><button className="mini" onClick={() => pick(b)}>Выбрать</button></div>
             </div>))}
         </section>}
-      <section className="offers"><h2>Что ещё можно оформить<small>Займы МФО — оформление на сайте партнёра</small></h2>
+      {withMfo && <section className="offers"><h2>Что ещё можно оформить<small>Займы МФО — оформление на сайте партнёра</small></h2>
         {mfos.map((x) => (
           <div className="card offer" key={x.id}>
             <div><Lender id={x.id} size={48} /><h3>{x.name}</h3><button className="icon-btn" onClick={() => setMfo(x)} aria-label={`Подробнее: ${x.name}`}><Icon n="info.svg" /></button></div>
             <div><p><span>до</span> 100 000 ₽</p><button className="mini" onClick={() => setMfo(x)}>Перейти<Icon n="arrow-ur.svg" s={20} /></button></div>
           </div>))}
-      </section>
+      </section>}
       {bank && <Sheet onClose={() => setBank(null)} label={bank.short} actions={<Button onClick={() => pick(bank)}>Продолжить</Button>}><div className="lender-head"><Lender id={bank.id} size={48} /><h2>{bank.short}</h2></div>
         <Rows rows={[['Платеж', `${num(pay(bank))} ₽/мес`], ['Сумма', `${num(amount)} ₽`], ...(isCash ? [] : [['Взнос', `${num(order.down)} ₽`] as [string, string]]), ['Срок', `${state.term} мес`], ['Ставка', bank.rate]]} /></Sheet>}
       {mfo && <Sheet onClose={() => setMfo(null)} label={mfo.name} actions={<>

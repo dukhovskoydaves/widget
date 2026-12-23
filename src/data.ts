@@ -2,8 +2,8 @@
 export type Client = 'new' | 'returning'
 export type Outcome = 'approved' | 'cooling' | 'declined' | 'noOffers' | 'idError'
 export type Product = 'goods' | 'cash'
-export type Scenario = { product: Product; client: Client; outcome: Outcome; services: boolean; ebsId: boolean; ebsSign: boolean }
-export const defaultScenario: Scenario = { product: 'goods', client: 'new', outcome: 'approved', services: false, ebsId: false, ebsSign: false }
+export type Scenario = { product: Product; client: Client; outcome: Outcome; mfo: boolean; services: boolean; ebsId: boolean; ebsSign: boolean }
+export const defaultScenario: Scenario = { product: 'goods', client: 'new', outcome: 'approved', mfo: true, services: false, ebsId: false, ebsSign: false }
 
 export const outcomes: { id: Outcome; title: string; newOnly?: boolean }[] = [
   { id: 'approved', title: 'Кредит оформлен' },
