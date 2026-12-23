@@ -18,4 +18,6 @@ export type Flow = {
   start: (s: Scenario) => void; back: () => void; toSetup: () => void
 }
 export const FlowCtx = createContext<Flow>(null!)
+/** The full-screen element of the current screen. Bottom sheets render into it, so nothing on the page can clip them. */
+export const LayerCtx = createContext<HTMLElement | null>(null)
 export const useFlow = () => useContext(FlowCtx)

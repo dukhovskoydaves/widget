@@ -99,6 +99,15 @@ function Calc() {
   const custom = Number(state.customTerm)
   const bad = state.customTerm !== '' && (custom < 4 || custom > 36)
   const sv = scenario.services
+  const packsRef = useRef<HTMLElement>(null)
+  const [hint, setHint] = useState(false)
+  const next = () => {
+    if (!sv || state.pack) return go('register')
+    // Nothing chosen yet: bring the packages into view. If they already are, say what is missing.
+    const page = packsRef.current!.closest('.page')!, top = packsRef.current!.getBoundingClientRect().top - page.getBoundingClientRect().top
+    if (top < page.clientHeight / 3) setHint(true)
+    packsRef.current!.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
   return (
     <div className="page calc">
       <Header />
@@ -113,7 +122,7 @@ function Calc() {
           </div>
         </section>
         {sv && (
-          <section className="card packs">
+          <section className="card packs" ref={packsRef}>
             <h2>Выберите дополнительные услуги</h2><p>Стоимость пакета за месяц</p>
             <div role="radiogroup" aria-label="Дополнительные услуги">
               {[...packs, { id: 'none', name: 'Без услуг', price: 0 }].map((p) => (
@@ -122,6 +131,7 @@ function Calc() {
                 </button>
               ))}
             </div>
+            {hint && !state.pack && <p className="err" role="alert">Выберите пакет или вариант «Без услуг»</p>}
             <button className="btn small secondary" onClick={() => go('services')}>Что входит?</button>
           </section>
         )}
@@ -134,7 +144,7 @@ function Calc() {
             {sv ? <img src={asset('partners.png')} alt="" height="35" /> : <span className="stack"><img src={asset('alfa-round.svg')} alt="" /><img src={asset('tbank.png')} alt="" /><b>+2</b></span>}
             <strong>{sv ? 'Банки и МФО' : `От ${num(minPayment(state.term))} ₽/мес`}</strong>
           </div>
-          <button className="offer-go" disabled={bad} onClick={() => go('register')}>Узнать предложения<Icon n="arrow-right.svg" /></button>
+          <button className="offer-go" disabled={bad} onClick={next}>Узнать предложения<Icon n="arrow-right.svg" /></button>
         </div>
         {!sv && <Legal />}
       </footer>
@@ -161,11 +171,11 @@ function Services() {
       ))}
       <div className="service none"><div><h2>Без пакета</h2><span>0 ₽</span></div></div>
       {open && (
-        <Sheet onClose={() => setOpen(null)} label={open.name} hideClose tall>
-          <div className="pack-head"><div><h2>{open.name}</h2><small>Подробнее о пакете</small></div><div><b>от {num(open.price)} ₽</b><small>за месяц*</small></div></div>
+        <Sheet onClose={() => setOpen(null)} label={open.name}
+          head={<div className="pack-head"><div><h2>{open.name}</h2><small>Подробнее о пакете</small></div><div><b>от {num(open.price)} ₽</b><small>за месяц*</small></div></div>}
+          actions={<Button onClick={() => { setOpen(null); back() }}>Понятно</Button>}>
           {open.items.map((i) => <div className="pack-info" key={i}><h3>{i}</h3><small>Описание</small><p>{serviceText}</p><small>Поставщик</small><p>ПАО Сбербанк</p></div>)}
           <p className="note">*расчет цены предварительный и цена может меняться после принятия решения банком</p>
-          <Button onClick={() => { setOpen(null); back() }}>Понятно</Button>
         </Sheet>
       )}
     </Page>
@@ -294,14 +304,14 @@ function Identity() {
       </Card>
       <section className="card benefits">{benefits.map(([i, t, d]) => <div key={t}><img src={asset(i)} alt="" /><p><b>{t}</b>{d}</p></div>)}</section>
       {info && (
-        <Sheet onClose={() => setInfo(null)} label="Как пройти идентификацию">
+        <Sheet onClose={() => setInfo(null)} label="Как пройти идентификацию"
+          actions={<Button onClick={() => { const x = info; setInfo(null); next(x) }}>Продолжить</Button>}>
           <div className="how">
             <img className={info === 'alfa' ? '' : 'edge'} src={asset(methods[info].icon)} alt="" />
             <h2>Как пройти идентификацию<br />через {methods[info].title}?</h2>
             {info === 'ebs' && <p className="blue">Требуется регистрация в ЕБС</p>}
             <ol>{methods[info].steps.map((s) => <li key={s}>{s}</li>)}</ol>
           </div>
-          <Button onClick={() => { const x = info; setInfo(null); next(x) }}>Продолжить</Button>
         </Sheet>
       )}
     </Page>
@@ -389,14 +399,13 @@ function Offers() {
             <div><p><span>до</span> 100 000 ₽</p><button className="mini" onClick={() => go('exit', { arg: x.name })}>Перейти<Icon n="arrow-ur.svg" s={20} /></button></div>
           </div>))}
       </section>
-      {bank && <Sheet onClose={() => setBank(null)} label={bank.short}><div className="lender-head"><Lender id={bank.id} size={48} /><h2>{bank.short}</h2></div>
-        <Rows rows={[['Платеж', `${num(payment(bank, state.term))} ₽/мес`], ['Сумма', `${num(order.total)} ₽`], ['Взнос', `${num(order.down)} ₽`], ['Срок', `${state.term} мес`], ['Ставка', bank.rate]]} />
-        <Button onClick={() => pick(bank)}>Продолжить</Button></Sheet>}
-      {mfo && <Sheet onClose={() => setMfo(null)} label={mfo.name}><div className="lender-head"><Lender id={mfo.id} size={48} /><h2>{mfo.title ?? mfo.name}</h2></div>
-        <Rows rows={[['Сумма', mfo.sum], ['Срок', mfo.term], ['Ставка', mfo.rate]]} />
-        <p className="mfo-text">Займ оформляется на сайте партнёра. Решение и условия — от МФО</p>
+      {bank && <Sheet onClose={() => setBank(null)} label={bank.short} actions={<Button onClick={() => pick(bank)}>Продолжить</Button>}><div className="lender-head"><Lender id={bank.id} size={48} /><h2>{bank.short}</h2></div>
+        <Rows rows={[['Платеж', `${num(payment(bank, state.term))} ₽/мес`], ['Сумма', `${num(order.total)} ₽`], ['Взнос', `${num(order.down)} ₽`], ['Срок', `${state.term} мес`], ['Ставка', bank.rate]]} /></Sheet>}
+      {mfo && <Sheet onClose={() => setMfo(null)} label={mfo.name} actions={<>
         <Button icon="arrow-ur.svg" onClick={() => go('exit', { arg: mfo.name })}>Перейти на сайт партнёра</Button>
-        <p className="mfo-legal">{mfo.legal.map((l) => <span key={l}>{l}</span>)}</p></Sheet>}
+        <p className="mfo-legal">{mfo.legal.map((l) => <span key={l}>{l}</span>)}</p></>}><div className="lender-head"><Lender id={mfo.id} size={48} /><h2>{mfo.title ?? mfo.name}</h2></div>
+        <Rows rows={[['Сумма', mfo.sum], ['Срок', mfo.term], ['Ставка', mfo.rate]]} />
+        <p className="mfo-text">Займ оформляется на сайте партнёра. Решение и условия — от МФО</p></Sheet>}
     </Page>
   )
 }

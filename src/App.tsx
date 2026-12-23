@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { consentCount, consentGroups, defaultScenario, demoProfile, type Scenario } from './data'
-import { FlowCtx, type Flow, type FlowState, type ScreenName } from './flow'
+import { FlowCtx, LayerCtx, type Flow, type FlowState, type ScreenName } from './flow'
 import { screens } from './screens'
 
 type Entry = { uid: number; name: ScreenName; arg?: string }
 type Go = { replace?: boolean; arg?: string }
 
 const freshState = (s: Scenario): FlowState => ({
-  term: 12, customTerm: '', pack: 'none', phone: '', birth: '',
+  term: 12, customTerm: '', pack: '', phone: '', birth: '',
   consents: Array(consentCount).fill(true),
   profile: s.client === 'returning' ? { ...demoProfile } : {},
   bank: 'raif', idFailed: false,
@@ -16,6 +16,11 @@ const freshState = (s: Scenario): FlowState => ({
 let uid = 1
 const HISTORY = { key: 'vanta-widget' }
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function Layer({ className, name, out, children }: { className: string; name?: string; out: boolean; children: ReactNode }) {
+  const [el, setEl] = useState<HTMLElement | null>(null)
+  return <div ref={setEl} className={className} data-screen={name} inert={out}><LayerCtx.Provider value={el}>{children}</LayerCtx.Provider></div>
+}
 
 export function App() {
   const [scenario, setScenario] = useState<Scenario>(defaultScenario)
@@ -90,9 +95,9 @@ export function App() {
     const Screen = screens[e.name]
     const flow: Flow = { ...base, arg: e.arg, go: (n, o) => go(e.uid, n, o), start: (s) => start(e.uid, s) }
     return (
-      <div key={e.uid} className={`layer ${leaving ? `${role}-${dir}` : ''}`} data-screen={role === 'in' ? e.name : undefined} inert={role === 'out'}>
+      <Layer key={e.uid} className={`layer ${leaving ? `${role}-${dir}` : ''}`} name={role === 'in' ? e.name : undefined} out={role === 'out'}>
         <FlowCtx.Provider value={flow}><Screen /></FlowCtx.Provider>
-      </div>
+      </Layer>
     )
   }
 
