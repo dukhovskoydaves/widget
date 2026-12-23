@@ -202,29 +202,25 @@ function Register() {
   )
 }
 
-function CodeStep({ title, text, progress, consent, onDone }: { title: ReactNode; text: string; progress?: boolean; consent?: boolean; onDone: () => void }) {
-  const { consentOk } = useFlow()
+function CodeStep({ title, text, progress, onDone }: { title: ReactNode; text: string; progress?: boolean; onDone: () => void }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [tried, setTried] = useState(false)
   const resend = useResend()
   useEffect(() => {
     if (!busy) return
     const t = setTimeout(() => { if (code === '0000') { setBusy(false); setError('Неверный код. Запросите код повторно или проверьте ваш номер') } else onDone() }, 1100)
     return () => clearTimeout(t)
   }, [busy])
-  const submit = () => { if (consent && !consentOk) return setTried(true); setBusy(true) }
   return (
     <Page back actions={<>
       <Button kind="secondary" dim={code.length < 4} disabled={resend.left > 0} onClick={() => { resend.restart(); setCode(''); setError('') }}>{resend.label}</Button>
-      {code.length === 4 && <Button loading={busy} onClick={submit}>Подтвердить</Button>}
+      {code.length === 4 && <Button loading={busy} onClick={() => setBusy(true)}>Подтвердить</Button>}
     </>}>
       <Card className="center">
         {progress && <Progress step={2} />}
         <Heading title={title} text={text} />
         <CodeInput value={code} onChange={(v) => { if (!busy) { setCode(v); setError('') } }} error={error} />
-        {consent && <Consent bad={tried} />}
       </Card>
     </Page>
   )
@@ -396,7 +392,7 @@ function Offers() {
         {mfos.map((x) => (
           <div className="card offer" key={x.id}>
             <div><Lender id={x.id} size={48} /><h3>{x.name}</h3><button className="icon-btn" onClick={() => setMfo(x)} aria-label={`Подробнее: ${x.name}`}><Icon n="info.svg" /></button></div>
-            <div><p><span>до</span> 100 000 ₽</p><button className="mini" onClick={() => go('exit', { arg: x.name })}>Перейти<Icon n="arrow-ur.svg" s={20} /></button></div>
+            <div><p><span>до</span> 100 000 ₽</p><button className="mini" onClick={() => setMfo(x)}>Перейти<Icon n="arrow-ur.svg" s={20} /></button></div>
           </div>))}
       </section>
       {bank && <Sheet onClose={() => setBank(null)} label={bank.short} actions={<Button onClick={() => pick(bank)}>Продолжить</Button>}><div className="lender-head"><Lender id={bank.id} size={48} /><h2>{bank.short}</h2></div>
@@ -457,7 +453,7 @@ function EbsSign() {
 function SignCode() {
   const { state, go } = useFlow()
   const b = banks.find((x) => x.id === state.bank)!
-  return <CodeStep consent title={<>Получение кредита<br />от {b.name.replace('Банк', 'Банка')}</>} text={`Мы отправили СМС с кодом для подписания кредитного договора на ${state.phone.replace(/ /g, '\u00a0').replace(/-/g, '\u2011')}`} onDone={() => go('signing')} />
+  return <CodeStep title={<>Получение кредита<br />от {b.name.replace('Банк', 'Банка')}</>} text={`Мы отправили СМС с кодом для подписания кредитного договора на ${state.phone.replace(/ /g, '\u00a0').replace(/-/g, '\u2011')}`} onDone={() => go('signing')} />
 }
 
 // ═══ Results ════════════════════════════════════════════════════════════════
