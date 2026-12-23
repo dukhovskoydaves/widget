@@ -146,7 +146,7 @@ export function Consent({ bad }: { bad?: boolean }) {
   return (
     <div className="consent">
       <div className="consent-row">
-        <Check on={consentOk || checkState(state.consents)} onChange={all} bad={bad && !consentOk} label="Соглашаюсь с условиями" />
+        <Check on={checkState(state.consents)} onChange={all} bad={bad && !consentOk} label="Соглашаюсь с условиями" />
         <p>Соглашаюсь с условиями. <button className="link" onClick={() => setOpen(true)}>Подробнее</button></p>
       </div>
       {bad && !consentOk && <p className="err consent-err" role="alert">К сожалению, мы не сможем вас авторизовать без согласия с обязательными пунктами</p>}
