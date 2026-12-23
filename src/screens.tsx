@@ -418,7 +418,7 @@ function Offers() {
   const { mfo: withMfo } = scenario
   const total = banks.length + (withMfo ? mfos.length : 0)
   return (
-    <Page actions={<Button kind="ghost" onClick={() => go('exit', { arg: 'partner' })}>Назад на сайт партнёра</Button>}>
+    <Page loose actions={<Button kind="ghost" onClick={() => go('exit', { arg: 'partner' })}>Назад на сайт партнёра</Button>}>
       {none && done
         ? <Card className="center status fade"><img src={asset('warn.png')} alt="" /><Heading title="Мы не смогли подобрать для Вас подходящее предложение" text={withMfo ? 'Рекомендуем ознакомиться с предложениями наших партнёров' : undefined} /></Card>
         : <section className="offers"><h2 aria-live="polite">{done ? `${total} ${plural(total, 'предложение', 'предложения', 'предложений')}` : 'Ждём предложения'}</h2>
@@ -436,9 +436,9 @@ function Offers() {
             <div><p><span>до</span> 100 000 ₽</p><button className="mini" onClick={() => setMfo(x)}>Перейти<Icon n="arrow-ur.svg" s={20} /></button></div>
           </div>))}
       </section>}
-      {bank && <Sheet onClose={() => setBank(null)} label={bank.short} actions={<Button onClick={() => pick(bank)}>Продолжить</Button>}><div className="lender-head"><Lender id={bank.id} size={48} /><h2>{bank.short}</h2></div>
+      {bank && <Sheet hug onClose={() => setBank(null)} label={bank.short} actions={<Button onClick={() => pick(bank)}>Продолжить</Button>}><div className="lender-head"><Lender id={bank.id} size={48} /><h2>{bank.short}</h2></div>
         <Rows rows={[['Платеж', `${num(pay(bank))} ₽/мес`], ['Сумма', `${num(amount)} ₽`], ...(isCash ? [] : [['Взнос', `${num(order.down)} ₽`] as [string, string]]), ['Срок', `${state.term} мес`], ['Ставка', bank.rate]]} /></Sheet>}
-      {mfo && <Sheet onClose={() => setMfo(null)} label={mfo.name} actions={<>
+      {mfo && <Sheet hug onClose={() => setMfo(null)} label={mfo.name} actions={<>
         <Button icon="arrow-ur.svg" onClick={() => go('exit', { arg: mfo.name })}>Перейти на сайт партнёра</Button>
         <p className="mfo-legal">{mfo.legal.map((l) => <span key={l}>{l}</span>)}</p></>}><div className="lender-head"><Lender id={mfo.id} size={48} /><h2>{mfo.title ?? mfo.name}</h2></div>
         <Rows rows={[['Сумма', mfo.sum], ['Срок', mfo.term], ['Ставка', mfo.rate]]} />

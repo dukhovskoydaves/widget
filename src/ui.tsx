@@ -7,7 +7,7 @@ import { LayerCtx, useFlow } from './flow'
 export const Icon = ({ n, s = 24 }: { n: string; s?: number }) => <img src={asset(n)} alt="" width={s} height={s} draggable={false} />
 
 // ─── Page shell ─────────────────────────────────────────────────────────────
-export function Page({ children, actions, back, close, title, bare }: { children: ReactNode; actions?: ReactNode; back?: boolean; close?: boolean; title?: string; bare?: boolean }) {
+export function Page({ children, actions, back, close, title, bare, loose }: { children: ReactNode; actions?: ReactNode; back?: boolean; close?: boolean; title?: string; bare?: boolean; /** Buttons sit at the end of the page instead of being pinned. */ loose?: boolean }) {
   const f = useFlow()
   return (
     <div className="page">
@@ -18,7 +18,7 @@ export function Page({ children, actions, back, close, title, bare }: { children
         <span className="top-side">{close && <button className="icon-btn" onClick={f.back} aria-label="Закрыть"><Icon n="close.svg" /></button>}</span>
       </header>
       <main className={bare ? 'bare' : 'content'}>{children}</main>
-      {actions && <footer className="actions">{actions}</footer>}
+      {actions && <footer className={`actions ${loose ? 'loose' : ''}`}>{actions}</footer>}
     </div>
   )
 }
@@ -112,8 +112,8 @@ export const Check = ({ on, onChange, bad, label }: { on: CheckState; onChange: 
   </button>
 )
 
-/** Bottom sheet, 75% of the screen. The content scrolls, the close button and `actions` stay in place. */
-export function Sheet({ children, onClose, label, head, actions }: { children: ReactNode; onClose: () => void; label: string; head?: ReactNode; actions?: ReactNode }) {
+/** Bottom sheet: 75% of the screen, or with `hug` as tall as its content (30–80%). The content scrolls, the close button and `actions` stay in place. */
+export function Sheet({ children, onClose, label, head, actions, hug }: { children: ReactNode; onClose: () => void; label: string; head?: ReactNode; actions?: ReactNode; hug?: boolean }) {
   const layer = useContext(LayerCtx)
   const [closing, setClosing] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -129,7 +129,7 @@ export function Sheet({ children, onClose, label, head, actions }: { children: R
   return createPortal(
     <div className={`overlay ${closing ? 'closing' : ''}`}>
       <div className="scrim" onClick={close} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={box}>
+      <div className={`sheet ${hug ? 'hug' : ''}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={box}>
         {head ?? <div className="sheet-top"><button className="icon-btn" onClick={close} aria-label="Закрыть"><Icon n="close.svg" /></button></div>}
         <div className="sheet-body">{children}</div>
         {actions && <div className="sheet-actions">{actions}</div>}
