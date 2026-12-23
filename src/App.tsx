@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { cash, num, consentCount, consentGroups, defaultScenario, demoProfile, type Scenario } from './data'
+import { cash, num, consentCount, consentGroups, defaultScenario, type Scenario } from './data'
 import { FlowCtx, LayerCtx, type Flow, type FlowState, type ScreenName } from './flow'
 import { screens } from './screens'
 
 type Entry = { uid: number; name: ScreenName; arg?: string }
 type Go = { replace?: boolean; arg?: string }
 
-const freshState = (s: Scenario): FlowState => ({
+const freshState = (): FlowState => ({
   amount: num(cash.start), term: 12, customTerm: '', pack: '', phone: '', birth: '',
   consents: Array(consentCount).fill(true),
-  profile: s.client === 'returning' ? { ...demoProfile } : {},
+  profile: {},
   bank: 'raif', idFailed: false,
 })
 
@@ -24,7 +24,7 @@ function Layer({ className, name, out, children }: { className: string; name?: s
 
 export function App() {
   const [scenario, setScenario] = useState<Scenario>(defaultScenario)
-  const [state, setState] = useState<FlowState>(() => freshState(defaultScenario))
+  const [state, setState] = useState<FlowState>(freshState)
   const stack = useRef<Entry[]>([{ uid: 0, name: 'setup' }])
   const [current, setCurrent] = useState<Entry>(stack.current[0])
   const [leaving, setLeaving] = useState<Entry | null>(null)
@@ -79,7 +79,7 @@ export function App() {
 
   const start = useCallback((from: number, s: Scenario) => {
     setScenario(s)
-    setState(freshState(s))
+    setState(freshState())
     go(from, 'calc')
   }, [go])
 

@@ -33,7 +33,7 @@ function Setup() {
         </div></Card>
         <Card className="setup-card"><h2>Клиент</h2><div role="radiogroup" aria-label="Клиент">
           {radio(isNew, 'Новый', () => up({ client: 'new' }), 'Подтверждает личность')}
-          {radio(!isNew, 'Повторный', () => up({ client: 'returning', ebsId: false, outcome: s.outcome === 'idError' ? 'approved' : s.outcome }), 'Личность уже подтверждена, анкета заполнена')}
+          {radio(!isNew, 'Повторный', () => up({ client: 'returning', ebsId: false, outcome: s.outcome === 'idError' ? 'approved' : s.outcome }), 'Без идентификации и анкеты, сразу к предложениям')}
         </div></Card>
         <Card className="setup-card"><h2>Чем закончится</h2><div role="radiogroup" aria-label="Чем закончится">
           {outcomes.filter((o) => isNew || !o.newOnly).map((o) => radio(s.outcome === o.id, o.title, () => up({ outcome: o.id })))}
@@ -272,7 +272,8 @@ function Waiting({ title, text, note, ms, to }: { title: string; text: ReactNode
   useAfter(ms, to)
   return <Page><Card className="center wait"><Heading title={title} text={text} /><Loader />{note && <p className="wait-note">{note}</p>}</Card></Page>
 }
-const PhoneOk = () => { const { go } = useFlow(); return <Waiting title="Номер подтверждён" text="Пожалуйста, не закрывайте страницу пока мы готовим следующий шаг" ms={2600} to={() => go('verified', { replace: true })} /> }
+/** Returning client: no identification and no questionnaire, straight to the offers. */
+const PhoneOk = () => { const { go } = useFlow(); return <Waiting title="Номер подтверждён" text="Пожалуйста, не закрывайте страницу пока мы готовим следующий шаг" ms={2600} to={() => go('offers', { replace: true })} /> }
 const Delayed = () => {
   const { go, scenario, state, patch } = useFlow()
   return <Waiting title="Ещё чуть-чуть..." text={<>Немного задерживаемся<br />Пожалуйста, не закрывайте страницу</>} ms={2600} to={() => {

@@ -105,7 +105,6 @@ export const profileFields: FieldDef[] = [
 export const jobs = ['Сотрудник организации', 'Пенсионер']
 /** Workplace questions are hidden for a pensioner. */
 export const workFields = ['employer', 'workAddress', 'workPhone']
-export const demoProfile = Object.fromEntries(profileFields.map((f) => [f.id, f.demo])) as Record<string, string>
 
 // ─── Formatting ─────────────────────────────────────────────────────────────
 export const num = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
