@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { consentCount, consentGroups, defaultScenario, demoProfile, type Scenario } from './data'
+import { FlowCtx, type Flow, type FlowState, type ScreenName } from './flow'
+import { screens } from './screens'
+
+type Entry = { uid: number; name: ScreenName; arg?: string }
+type Go = { replace?: boolean; arg?: string }
+
+const freshState = (s: Scenario): FlowState => ({
+  term: 12, customTerm: '', pack: 'none', phone: '', birth: '',
+  consents: Array(consentCount).fill(true),
+  profile: s.client === 'returning' ? { ...demoProfile } : {},
+  bank: 'raif', idFailed: false,
+})
+
+let uid = 1
+const HISTORY = { key: 'vanta-widget' }
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export function App() {
+  const [scenario, setScenario] = useState<Scenario>(defaultScenario)
+  const [state, setState] = useState<FlowState>(() => freshState(defaultScenario))
+  const stack = useRef<Entry[]>([{ uid: 0, name: 'setup' }])
+  const [current, setCurrent] = useState<Entry>(stack.current[0])
+  const [leaving, setLeaving] = useState<Entry | null>(null)
+  const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
+  const live = useRef(current)
+
+  const show = useCallback((e: Entry, d: 'fwd' | 'back') => {
+    if (e.uid === live.current.uid) return
+    setLeaving(reduced() ? null : live.current)
+    live.current = e
+    setDir(d)
+    setCurrent(e)
+  }, [])
+
+  useEffect(() => {
+    if (!leaving) return
+    const t = setTimeout(() => setLeaving(null), 300)
+    return () => clearTimeout(t)
+  }, [leaving])
+
+  // The phone's own Back gesture and the browser Back button walk the flow.
+  useEffect(() => {
+    try { history.replaceState({ ...HISTORY, i: 0 }, '') } catch { /* file preview without history */ }
+    const onPop = (e: PopStateEvent) => {
+      const i = Math.min(e.state?.i ?? 0, stack.current.length - 1)
+      const back = stack.current.indexOf(live.current) >= i
+      show(stack.current[i], back ? 'back' : 'fwd')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [show])
+
+  const go = useCallback((from: number, name: ScreenName, o: Go = {}) => {
+    if (from !== live.current.uid) return // a timer from a screen that is already gone
+    const entry: Entry = { uid: uid++, name, arg: o.arg }
+    const at = stack.current.indexOf(live.current)
+    stack.current = [...stack.current.slice(0, o.replace ? at : at + 1), entry]
+    const st = { ...HISTORY, i: stack.current.length - 1 }
+    try { o.replace ? history.replaceState(st, '') : history.pushState(st, '') } catch { /* ignore */ }
+    show(entry, 'fwd')
+  }, [show])
+
+  const back = useCallback(() => {
+    const at = stack.current.indexOf(live.current)
+    if (at > 0) history.back()
+  }, [])
+
+  const toSetup = useCallback(() => {
+    const at = stack.current.indexOf(live.current)
+    if (at > 0) history.go(-at)
+  }, [])
+
+  const start = useCallback((from: number, s: Scenario) => {
+    setScenario(s)
+    setState(freshState(s))
+    go(from, 'calc')
+  }, [go])
+
+  const patch = useCallback((p: Partial<FlowState>) => setState((s) => ({ ...s, ...p })), [])
+
+  const base = useMemo(() => {
+    let i = 0
+    const consentOk = consentGroups.every((g) => g.items.every(() => { const v = state.consents[i++]; return g.optional || v }))
+    return { scenario, state, patch, back, toSetup, consentOk }
+  }, [scenario, state, patch, back, toSetup])
+
+  const layer = (e: Entry, role: 'in' | 'out') => {
+    const Screen = screens[e.name]
+    const flow: Flow = { ...base, arg: e.arg, go: (n, o) => go(e.uid, n, o), start: (s) => start(e.uid, s) }
+    return (
+      <div key={e.uid} className={`layer ${leaving ? `${role}-${dir}` : ''}`} data-screen={role === 'in' ? e.name : undefined} inert={role === 'out'}>
+        <FlowCtx.Provider value={flow}><Screen /></FlowCtx.Provider>
+      </div>
+    )
+  }
+
+  return (
+    <div className="stage">
+      <div className="phone">{leaving && layer(leaving, 'out')}{layer(current, 'in')}</div>
+      {current.name !== 'setup' && (
+        <nav className="stage-nav" aria-label="Управление прототипом">
+          <button onClick={back}>Назад</button>
+          <button onClick={toSetup}>Сменить сценарий</button>
+        </nav>
+      )}
+    </div>
+  )
+}

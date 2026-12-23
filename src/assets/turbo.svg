@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="logoArtwork" clip-path="url(#clip0_0_593)">
+<path id="logoBackground" d="M33.6 0H14.4C6.4471 0 0 6.4471 0 14.4V33.6C0 41.5529 6.4471 48 14.4 48H33.6C41.5529 48 48 41.5529 48 33.6V14.4C48 6.4471 41.5529 0 33.6 0Z" fill="white"/>
+<path id="logoPath" d="M6 23.6212C6 19.2575 9.53326 15.72 13.8918 15.72H33.9798C38.3383 15.72 41.8716 19.2575 41.8716 23.6212C41.8716 27.985 38.3383 31.5224 33.9798 31.5224H13.8918C9.53326 31.5224 6 27.985 6 23.6212Z" fill="url(#paint0_linear_0_593)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_593" x1="47.8716" y1="15.72" x2="9.348" y2="15.72" gradientUnits="userSpaceOnUse">
+<stop offset="0.0417" stop-color="#206AD4"/>
+<stop offset="1" stop-color="#206AD4" stop-opacity="0"/>
+</linearGradient>
+<clipPath id="clip0_0_593">
+<rect width="48" height="48" fill="white"/>
+</clipPath>
+</defs>
+</svg>
