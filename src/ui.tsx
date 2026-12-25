@@ -61,7 +61,29 @@ export const Progress = ({ step }: { step: 1 | 2 }) => <div className={`progress
 
 // ─── Cart ───────────────────────────────────────────────────────────────────
 export function Cart({ open: initial = false }: { open?: boolean }) {
+  const { desk } = useFlow()
   const [open, setOpen] = useState(initial)
+  const root = useRef<HTMLElement>(null)
+  useEffect(() => {
+    // On desktop the list floats over the page, so a click elsewhere or Esc closes it.
+    if (!desk || !open) return
+    const away = (e: PointerEvent) => { if (!root.current!.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); root.current!.querySelector('button')?.focus() } }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc) }
+  }, [desk, open])
+  if (desk) return (
+    <section className="cart cart-desk" ref={root}>
+      <img src={asset('store.png')} alt="" width="48" height="48" />
+      <div>
+        <span>{order.store}</span>
+        <button className="toggle" aria-expanded={open} onClick={() => setOpen(!open)}>10 товаров<Icon n="chev-down.svg" /></button>
+        {open && <Goods />}
+      </div>
+      <strong>{num(order.total)} ₽</strong>
+    </section>
+  )
   return (
     <section className="cart">
       <div className="cart-top"><span className="store"><img src={asset('store.png')} alt="" width="36" height="36" />{order.store}</span><span>{num(order.total)} ₽</span></div>

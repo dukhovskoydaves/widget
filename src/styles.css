@@ -79,7 +79,7 @@ h1 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02e
 .store { display: flex; align-items: center; gap: 8px; } .store img { border-radius: 50%; }
 .cart-items { padding: 12px 20px; background: var(--surface); border-radius: 4px 4px 16px 16px; }
 .toggle { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 4px 0; line-height: 24px; color: var(--muted); }
-.goods { position: relative; margin: 10px 0 8px; border-radius: 16px; background: var(--input); font-size: 14px; text-align: left; overflow: hidden; }
+.goods { position: relative; margin: 10px 0 8px; border-radius: 16px; background: var(--input); font-size: 14px; font-weight: 400; text-align: left; overflow: hidden; }
 .goods ul { height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 12px; scrollbar-width: none; } .goods ul::-webkit-scrollbar { display: none; }
 .goods .goods-bar { position: absolute; right: 2px; top: 20px; width: 2px; border-radius: 2px; background: var(--text); pointer-events: none; }
 .goods li { padding: 10px 0 16px; border-bottom: 1px solid var(--line); } .goods li:last-child { border: 0; padding-bottom: 6px; } .goods b { display: block; font-weight: 400; margin-bottom: 12px; } .goods span { display: flex; justify-content: space-between; } .goods i { font-style: normal; font-weight: 400; color: var(--muted); }
@@ -248,7 +248,13 @@ h1 { font-size: 24px; line-height: 24px; font-weight: 500; letter-spacing: -.02e
 .desk .cash .content { padding-top: 16px; gap: 32px; }
 .desk .amount { height: 112px; justify-content: center; padding: 0 40px; background: var(--surface); border-radius: 32px 32px 4px 4px; }
 .desk .amount label { margin-bottom: 2px; } .desk .chips { display: none; }
-.desk .calc-box .cart-items { border-radius: 4px; } .desk .calc-box .cart { gap: 4px; }
+.calc-box:has(.cart-desk) { gap: 2px; }
+.cart-desk { position: relative; z-index: 2; flex-direction: row; align-items: center; gap: 8px; height: 112px; padding: 0 40px; background: var(--surface); border-radius: 16px 16px 4px 4px; text-align: left; line-height: 20px; }
+.cart-desk > img { border-radius: 50%; } .cart-desk > div { position: relative; flex: 1; min-width: 0; } .cart-desk > div > span { display: block; } .cart-desk > strong { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -1px; }
+.cart-desk .toggle { width: auto; padding: 0 0 2px; justify-content: flex-start; }
+.cart-desk .goods { position: absolute; left: 0; top: 59px; width: 384px; margin: 0; background: var(--surface); box-shadow: 0 -2px 20px #1b1b1b14; line-height: 16px; animation: drop .15s ease both; } @keyframes drop { from { opacity: 0; transform: translateY(-6px) } }
+.cart-desk .goods::before, .cart-desk .goods::after { content: ''; position: absolute; left: 0; right: 0; height: 20px; background: linear-gradient(#f6f6f6, #f6f6f600); pointer-events: none; } .cart-desk .goods::before { top: 0; } .cart-desk .goods::after { bottom: 0; transform: scaleY(-1); }
+.cart-desk .goods ul { height: 322px; padding: 20px; outline-offset: -2px; border-radius: 16px; } .cart-desk .goods li { padding: 0 0 19px; margin-bottom: 24px; } .cart-desk .goods li:last-child { padding: 0; margin: 0; } .cart-desk .goods b { width: 211px; margin-bottom: 16px; }
 .segments { padding: 32px 40px; background: var(--surface); border-radius: 4px 4px 32px 32px; } .segments > div { display: flex; gap: 4px; }
 .segments button, .segments input { flex: 1 1 0; min-width: 0; height: 64px; padding: 0 12px; border-radius: 4px; background: var(--input); font-weight: 500; line-height: 20px; text-align: center; transition: background .15s, color .15s; }
 .segments button { padding: 0 16px; } .segments button:first-child { border-radius: 16px 4px 4px 16px; } .segments input { flex: 0 0 112px; border-radius: 4px 16px 16px 4px; outline: none; border: 1px solid transparent; }
