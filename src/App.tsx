@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { cash, num, consentCount, consentGroups, defaultScenario, type Scenario } from './data'
+import { cash, num, consentCount, consentGroups, type Scenario } from './data'
+import { embedded, notifyExit, startScenario } from './embed'
 import { FlowCtx, LayerCtx, type Flow, type FlowState, type ScreenName } from './flow'
 import { screens } from './screens'
 
@@ -23,9 +24,9 @@ function Layer({ className, name, out, children }: { className: string; name?: s
 }
 
 export function App() {
-  const [scenario, setScenario] = useState<Scenario>(defaultScenario)
+  const [scenario, setScenario] = useState<Scenario>(startScenario)
   const [state, setState] = useState<FlowState>(freshState)
-  const stack = useRef<Entry[]>([{ uid: 0, name: 'setup' }])
+  const stack = useRef<Entry[]>([{ uid: 0, name: embedded ? 'calc' : 'setup' }])
   const [current, setCurrent] = useState<Entry>(stack.current[0])
   const [leaving, setLeaving] = useState<Entry | null>(null)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
@@ -68,6 +69,7 @@ export function App() {
     const st = { ...HISTORY, i: stack.current.length - 1 }
     try { o.replace ? history.replaceState(st, '') : history.pushState(st, '') } catch { /* ignore */ }
     show(entry, 'fwd')
+    if (name === 'exit') notifyExit(o.arg ?? '')
   }, [show])
 
   const back = useCallback(() => {
@@ -78,6 +80,7 @@ export function App() {
   const toSetup = useCallback(() => {
     const at = stack.current.indexOf(live.current)
     if (at > 0) history.go(-at)
+    if (embedded) setState(freshState()) // no setup screen here: start over from the calculator
   }, [])
 
   const start = useCallback((from: number, s: Scenario) => {
@@ -113,9 +116,9 @@ export function App() {
   }
 
   return (
-    <div className={`stage ${desk ? 'desk' : ''}`}>
+    <div className={`stage ${desk ? 'desk' : ''} ${embedded ? 'embedded' : ''}`}>
       <div className="phone">{leaving && layer(leaving, 'out')}{layer(current, 'in')}</div>
-      {current.name !== 'setup' && (
+      {!embedded && current.name !== 'setup' && (
         <nav className="stage-nav" aria-label="Управление прототипом">
           <button onClick={back}>Назад</button>
           <button onClick={toSetup}>Сменить сценарий</button>

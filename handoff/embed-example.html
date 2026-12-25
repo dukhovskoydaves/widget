@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Пример встраивания виджета</title>
+<style>
+  body { margin: 0; font: 16px/24px system-ui, sans-serif; color: #1b1b1b; background: #fff; }
+  main { max-width: 640px; margin: 0 auto; padding: 48px 20px; }
+  h1 { font-size: 28px; line-height: 32px; margin: 0 0 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .row button { padding: 16px 20px; border: 0; border-radius: 12px; background: #1b1b1b; color: #f6f6f6; font: inherit; font-weight: 500; cursor: pointer; }
+
+  /* 1. Виджет открывается поверх страницы на весь экран */
+  #vanta-widget { position: fixed; inset: 0; z-index: 1000; width: 100%; height: 100%; border: 0; background: #f6f6f6; }
+  #vanta-widget[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Страница партнёра</h1>
+  <p>Пример страницы, на которую добавлен прототип виджета. Кнопка «Назад на сайт партнёра» внутри виджета закрывает его.</p>
+  <div class="row">
+    <button data-widget="product=goods">Купить в кредит</button>
+    <button data-widget="product=goods&amp;services=1">В кредит с услугами</button>
+    <button data-widget="product=cash">Кредит наличными</button>
+  </div>
+</main>
+
+<!-- 2. Пустой фрейм, адрес подставляется при открытии -->
+<iframe id="vanta-widget" title="Виджет Ванта" hidden></iframe>
+
+<script>
+  // 3. Путь к файлу виджета на вашем сервере
+  const WIDGET = 'widget.html'
+  let frame = document.getElementById('vanta-widget')
+
+  function openWidget(params) {
+    // Новый фрейм на каждое открытие, чтобы сценарий начинался с начала
+    const next = frame.cloneNode()
+    next.src = WIDGET + '?embed=1&' + params
+    next.hidden = false
+    frame.replaceWith(next)
+    frame = next
+    document.documentElement.style.overflow = 'hidden'
+  }
+  function closeWidget() {
+    frame.hidden = true
+    document.documentElement.style.overflow = ''
+  }
+
+  document.querySelectorAll('[data-widget]').forEach((b) => b.addEventListener('click', () => openWidget(b.dataset.widget)))
+
+  // 4. Клиент нажал «Назад на сайт партнёра»
+  window.addEventListener('message', (e) => {
+    if (e.source === frame.contentWindow && e.data?.type === 'vanta-widget:exit' && e.data.to === 'partner') closeWidget()
+  })
+</script>
+</body>
+</html>

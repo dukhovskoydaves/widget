@@ -11,3 +11,5 @@ React + TypeScript + Vite, без бэкенда. Нужен Node.js 20 или �
 - `src/screens.tsx` – экраны
 - `src/ui.tsx` – общие компоненты
 - `src/styles.css` – токены и стили из Figma
+- `src/embed.ts` – параметры встраивания (`?embed=1`)
+- `handoff/` – пример страницы с виджетом и инструкция для разработчиков

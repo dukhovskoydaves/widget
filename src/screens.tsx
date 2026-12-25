@@ -4,6 +4,7 @@ import {
   banks, birthError, defaultScenario, jobs, maskDate, maskMoney, maskPhone, maskNumber, mfos, mfoMax, months, num, order, outcomes, packs, cash, workFields,
   phoneError, plural, profileFields, serviceText, terms, type Bank, type Mfo, type Pack, type Scenario,
 } from './data'
+import { embedded } from './embed'
 import { useFlow, useLoan, type ScreenName } from './flow'
 import { Button, Card, CardActions, Cart, CodeInput, Consent, Field, Heading, Icon, Lender, Loader, Page, Progress, Sheet, useResend } from './ui'
 
@@ -182,25 +183,25 @@ function Calc() {
   const offerCard = (
     <div className="offer-card">
       <div className="offer-sum">
-        {mfo ? <img src={asset('partners.png')} alt="" height="35" /> : <span className="stack"><img src={asset('alfa-round.svg')} alt="" /><img src={asset('tbank.png')} alt="" /><b>+2</b></span>}
+        {mfo && desk ? <img src={asset('partners.png')} alt="" height="35" /> : <span className="stack"><img src={asset(mfo ? 'loko-round.svg' : 'alfa-round.svg')} alt="" /><img src={asset(mfo ? 'otp-round.svg' : 'tbank.png')} alt="" /><b>+2</b></span>}
         <strong>{mfo ? 'Банки и МФО' : amountBad ? 'Банки' : `От ${num(from)} ₽/мес`}</strong>
       </div>
       <button className="offer-go" disabled={bad} onClick={next}>Узнать предложения<Icon n="arrow-right.svg" /></button>
     </div>
   )
-  const leave = (kind: 'secondary' | 'ghost') => <Button kind={kind} onClick={() => go('exit', { arg: 'partner' })}>Назад на сайт партнёра</Button>
+  const leave = <Button kind="ghost" onClick={() => go('exit', { arg: 'partner' })}>Назад на сайт партнёра</Button>
   if (desk) return (
     <div className={`page calc ${isCash ? 'cash' : ''}`}>
       <Header />
       <main className="content">
         <div className="calc-box">{amountField}<TermSegments bad={bad} /></div>
         {packList}
-        <div className="calc-end">{offerCard}<Legal />{leave('ghost')}</div>
+        <div className="calc-end">{offerCard}<Legal />{leave}</div>
       </main>
     </div>
   )
   return (
-    <div className={`page calc ${isCash ? 'cash' : ''} ${sv ? 'with-packs' : ''}`}>
+    <div className={`page calc ${isCash ? 'cash' : ''}`}>
       <Header />
       <main className="content">
         {amountField}
@@ -213,12 +214,11 @@ function Calc() {
           </div>
         </section>
         {packList}
-        {sv && <Legal />}
-        {(sv || !isCash) && leave(sv && !isCash ? 'secondary' : 'ghost')}
+        {leave}
       </main>
       <footer className="offer-foot">
         {offerCard}
-        {!sv && !isCash && <Legal />}
+        <Legal />
       </footer>
     </div>
   )
@@ -566,7 +566,7 @@ function Result() {
 function Exit() {
   const { arg = '', back, toSetup } = useFlow()
   const title = { partner: 'Здесь откроется сайт партнёра', cabinet: 'Здесь откроется личный кабинет', rating: 'Здесь откроется сервис о кредитном рейтинге' }[arg] ?? `Здесь откроется сайт ${arg}`
-  return <Page back actions={<><Button onClick={toSetup}>Выбрать другой сценарий</Button><Button kind="ghost" onClick={back}>Вернуться в виджет</Button></>}><Card main className="center demo"><em>Демо-шаг</em><Heading title={title} text="Клиент выходит из виджета. В прототипе переход отключён." /></Card></Page>
+  return <Page back actions={<><Button onClick={toSetup}>{embedded ? 'Начать сначала' : 'Выбрать другой сценарий'}</Button><Button kind="ghost" onClick={back}>Вернуться в виджет</Button></>}><Card main className="center demo"><em>Демо-шаг</em><Heading title={title} text="Клиент выходит из виджета. В прототипе переход отключён." /></Card></Page>
 }
 
 export const screens: Record<ScreenName, ComponentType> = {
