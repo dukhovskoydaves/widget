@@ -352,6 +352,7 @@ function Identity() {
   const { go, scenario, consentOk, desk } = useFlow()
   const [m, setM] = useState<Method>('gu')
   const [more, setMore] = useState(scenario.ebsId)
+  const alt = m !== 'gu' // an alternative is chosen: the list stays open so that the choice is always visible
   const [info, setInfo] = useState<Method | null>(null)
   const [tried, setTried] = useState(false)
   const next = (x: Method) => { if (!consentOk) return setTried(true); x === 'ebs' ? go('ebsLoading', { arg: 'ebs-id' }) : go('demoService', { arg: x }) }
@@ -367,7 +368,7 @@ function Identity() {
         <Heading title="Выберите способ подтверждения личности" text="Экономия времени — никаких личных походов в банк и курьеров — всё онлайн" />
         <div className="methods" role="radiogroup" aria-label="Способ подтверждения">
           {row('gu')}
-          <button className="more" aria-expanded={more} onClick={() => { setMore(!more); if (more) setM('gu') }}>Другие способы подтверждения<img src={asset('dot.svg')} alt="" width="6" height="10" /><Icon n={more ? 'chev-up.svg' : 'chev-down.svg'} /></button>
+          <button className={`more ${alt ? 'picked' : ''}`} aria-expanded={more} aria-disabled={alt} onClick={() => { if (!alt) setMore(!more) }}>Другие способы подтверждения<i /><Icon n={more ? 'chev-up.svg' : 'chev-down.svg'} /></button>
           {more && row('alfa')}
           {more && scenario.ebsId && row('ebs')}
         </div>
